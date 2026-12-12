@@ -164,17 +164,27 @@ body.ro .ra button,body.ro .acts .btn{opacity:.45}
 /* ---------- diciembre: Inicio / Reportes ordenables ---------- */
 #tab-ini:not([hidden]),#tab-rep:not([hidden]){display:flex;flex-direction:column}
 @media (min-width:900px){#tab-ini:not([hidden]),#tab-rep:not([hidden]){display:grid}}
-#tab-ini>.card,#tab-rep>.card{width:100%;box-sizing:border-box}
+#tab-ini>.card,#tab-rep>.card{width:100%;max-width:100%;box-sizing:border-box;min-width:0}
+#iq-card,#ini-guia,#ini-ordenar,#ini-alerta{grid-column:1/-1;min-width:0;overflow-wrap:break-word}
+#ini-acts{min-width:0}
+#ini-acts>div{min-width:0}
+#ini-acts .btn{min-width:0;overflow-wrap:break-word}
+#iq-k div{color:var(--tx);min-width:0}
+#iq-k b{display:block;color:var(--tx);font-size:18px;font-weight:800;margin:2px 0;overflow-wrap:break-word}
+#iq-k small{color:var(--mut)}
 .giant{width:100%;padding:18px;font-size:19px;font-weight:800;border-radius:14px;box-shadow:0 6px 0 rgba(0,0,0,.35)}
 .giant:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
 .guide{background:linear-gradient(135deg,#fef9c3,#fde68a);color:#713f12;border:0}
 .guide b{display:block;margin-bottom:4px}
 .iqbar{height:10px;border-radius:6px;background:rgba(255,255,255,.35);overflow:hidden;margin:10px 0 6px}
 .iqbar i{display:block;height:100%;background:#fff;border-radius:6px;transition:width .4s}
-.iqrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.iqrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.iqrow>*{min-width:0}
 .iqtot{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.4);letter-spacing:.04em}
 .iqtot b{font-size:19px}
-.sem{font-weight:800;background:rgba(255,255,255,.22);border-radius:999px;padding:3px 11px;white-space:nowrap}
+.sem{font-weight:800;background:rgba(255,255,255,.22);border-radius:16px;padding:6px 12px;white-space:normal;max-width:100%;box-sizing:border-box;line-height:1.35;overflow-wrap:break-word}
+#tab-ini .row{min-width:0}
+#tab-ini .row>*{min-width:0}
 .ordrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--bd)}
 .ordrow span{flex:1}
 .ordrow button{box-shadow:0 2px 0 var(--bd)}
@@ -2061,7 +2071,7 @@ function renderDec(){
       :["🟢","Semáforo del mes: Te alcanza bien para los días que faltan del mes."];
     $("#iq-sem").textContent=sem[0]+" "+sem[1];
     const dl=(c,p,bueno)=>{if(!p||c===p)return"";const d=(c-p)/Math.abs(p)*100,ok=(d>0?1:-1)*bueno>0;
-      return `<small style="display:block;color:${ok?"#bbf7d0":"#fecaca"}">${d>0?"▲":"▼"} ${Math.abs(d).toFixed(1)}% vs ${mesN(pm)}</small>`};
+      return `<small style="display:block;font-weight:700;color:${ok?"#15803d":"#dc2626"}">${d>0?"▲":"▼"} ${Math.abs(d).toFixed(1)}% vs ${mesN(pm)}</small>`};
     $("#iq-k").innerHTML=`<div><small>Ingresos</small><b>${money(ing)}</b>${dl(ing,sumA(prv.filter(g=>g.mov==="INGRESO")),1)}</div>
      <div><small>Gastos pagados</small><b>${money(gas)}</b>${dl(gas,sumA(prv.filter(pag)),-1)}</div>
      <div><small>Pendiente del mes</small><b>${money(sumA(cur.filter(pen)))}</b></div>`;
