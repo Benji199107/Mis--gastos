@@ -390,7 +390,7 @@ function setStatus(){
   const e=$("#st");if(!e)return;
   if(!session){e.textContent="";return}
   if(readOnly){e.textContent="👁️ Datos compartidos · solo lectura";return}
-  if(saveErr){e.innerHTML='⚠️ Error al guardar en la nube. Tus cambios están en este dispositivo. <button class="linkb" id="st-retry">Reintentar</button>';const b=$("#st-retry");if(b)b.onclick=()=>{saveErr=false;setStatus();saveNow()};return}
+  if(saveErr){e.innerHTML='⚠️ Error al guardar en la nube. Tus cambios están en este dispositivo. <button class="linkb" id="st-retry">Reintentar</button>'+(window.__saveErr?'<br><small>'+String(window.__saveErr).slice(0,180)+'</small>':'');const b=$("#st-retry");if(b)b.onclick=()=>{saveErr=false;setStatus();saveNow()};return}
   if(saving||dirty.size){e.textContent="● Guardando en la nube…";return}
   e.textContent="● ✓ Guardado en la nube"+(lastSavedAt?" · "+lastSavedAt:"");
 }
@@ -403,7 +403,7 @@ async function saveNow(){
     const{error}=await tmo(sb.from("app_data").upsert({user_id:session.user.id,data:stateJSON(),updated_at:new Date().toISOString()}),20000);
     if(error)throw error;
     dirty.delete("state");saveErr=false;lastSavedAt=new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"});saveCache();
-  }catch(e){saveErr=true}
+  }catch(e){saveErr=true;window.__saveErr=(e&&(e.message||e.code||e.details))||String(e);console.error("saveNow",e)}
   saving=false;setStatus();
   if(saveAgain){saveAgain=false;scheduleSave()}
 }
