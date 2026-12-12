@@ -211,6 +211,25 @@ details.ordcard>summary h2{display:inline}
 #bm-rot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(90deg);overflow:auto;padding:16px;box-sizing:border-box}
 #bm-close{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:81;width:56px;height:56px;border-radius:50%;font-size:24px;font-weight:800}
 @media (prefers-reduced-motion:reduce){.iqbar i{transition:none}}
+/* ---------- escritorio: aprovechar el ancho, sin huecos ---------- */
+@media (min-width:900px){
+ .w{max-width:1360px}
+ #tab-ini:not([hidden]),#tab-rep:not([hidden]),#tab-opc:not([hidden]){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  column-gap:16px;row-gap:0;grid-auto-rows:4px;grid-auto-flow:row dense;align-items:start}
+ #tab-ini>.card,#tab-rep>.card,#tab-opc>.card,#tab-rep>.k{margin-bottom:0}
+ #tab-ini>.wide,#tab-rep>.wide,#tab-opc>.wide,#iq-card,#ini-guia,#ini-ordenar,#ini-alerta,#ini-acts,#tab-ini>#ie{grid-column:1/-1}
+ #ini-acts>div{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #tab-reg{gap:16px}
+ #rep-filtros{padding:12px 16px}
+ #tj-list{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px}
+}
+@media (min-width:1280px){
+ .w{max-width:1560px}
+ #tab-ini:not([hidden]),#tab-rep:not([hidden]),#tab-opc:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tab-reg{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
+}
+@media (min-width:1700px){.w{max-width:1760px}}
 </style></head><body><div id="anim-bg" hidden></div>
 <div id="auth" class="ovl">
  <div class="box">
@@ -412,6 +431,7 @@ details.ordcard>summary h2{display:inline}
   <p class="st">Aquí solo ves datos de las cuentas, nunca los gastos de cada usuario.</p>
   <div class="acts"><button class="btn sec sm" id="adm-reload">Actualizar lista</button></div>
  </div>
+ <p class="st" style="text-align:center">Versión web · escritorio optimizado · 12 dic 2026</p>
  <div id="oc"></div></section>
 </div><div id="toast"></div>
 
@@ -2318,7 +2338,29 @@ function renderDec(){
        <div class="acts"><button class="btn sec sm" data-dec="pres-ed" data-id="${p.id}">Editar</button>
         <button class="btn sec sm" data-dec="pres-del" data-id="${p.id}">Eliminar</button></div></div>`}).join("")
       ||'<p class="mut">Aún no tienes presupuestos por categoría.</p>'}
+  decMasSoon();
 }
+/* ---------- escritorio: mosaico sin huecos (solo layout) ---------- */
+let decMasBusy=false;
+function decMasonry(){
+  if(decMasBusy)return;decMasBusy=true;
+  try{
+    const wide=window.innerWidth>=900;
+    ["#tab-ini","#tab-rep","#tab-opc"].forEach(sel=>{
+      const tab=$(sel);if(!tab)return;
+      [...tab.children].forEach(el=>{
+        if(!wide||el.hidden||el.offsetParent===null&&getComputedStyle(el).display==="none"){el.style.gridRowEnd="";return}
+        const h=el.offsetHeight;
+        el.style.gridRowEnd=h>0?("span "+Math.ceil((h+16)/4)):"";
+      });
+    });
+  }catch(e){}finally{decMasBusy=false}
+}
+let decMasT=null;
+const decMasSoon=()=>{clearTimeout(decMasT);decMasT=setTimeout(decMasonry,60)};
+window.addEventListener("resize",decMasSoon);
+document.addEventListener("click",decMasSoon,true);
+document.addEventListener("toggle",decMasSoon,true);
 
 resetForm();init();
 ["es","en","pt"].forEach(k=>{const e=document.querySelector(`[data-lg="${k}"] .fl`);if(e)e.innerHTML=flag(k)});aplicaIdioma();
