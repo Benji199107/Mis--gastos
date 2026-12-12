@@ -384,8 +384,30 @@ const rebuild=()=>{gastos=Object.values(months).flat()};
 function syncMonths(){months={};gastos.forEach(g=>{const k="m_"+String(g.fecha||"").slice(0,4);(months[k]=months[k]||[]).push(g)})}
 const cacheKey=()=>session?"gastos-web-cache-"+session.user.id:"gastos-web-cache";
 function stateJSON(){return{v:1,gastos,opts,bks}}
+/* Normaliza estado importado/de la nube: bks de la app anterior es un arreglo de
+   metadatos sin datos (no restaurable aquí) y tarjetas/recurrentes usan otros
+   nombres de campo (pago/dia/fPagoDia/auto*). Sin esto renderBk truena en d.slice. */
+function normBks(x){const o={};if(x&&typeof x==="object")for(const[k,b]of Object.entries(x))if(b&&typeof b==="object"&&typeof b.d==="string"&&typeof b.z==="string")o[k]=b;return o}
+function normState(){
+  if(!Array.isArray(gastos))gastos=[];
+  gastos.forEach(g=>{if(g&&typeof g==="object"){g.fecha=String(g.fecha||"").slice(0,10);if(typeof g.monto!=="number")g.monto=Number(g.monto)||0}});
+  ["negocios","categorias","detalles","pagos","movs","estatus","campos","saldos","enlaces","tarjetas","recurrentes"].forEach(k=>{if(!Array.isArray(opts[k]))opts[k]=JSON.parse(JSON.stringify(DEF[k]||[]))});
+  if(!opts.tema||typeof opts.tema!=="object")opts.tema={...DEF.tema};
+  opts.tarjetas.forEach(t=>{if(t&&typeof t==="object"){if(t.pagoDia==null&&t.pago!=null)t.pagoDia=t.pago;if(t.pago==null&&t.pagoDia!=null)t.pago=t.pagoDia}});
+  opts.recurrentes.forEach(r=>{if(r&&typeof r==="object"){
+    if(r.servicio==null&&r.dia!=null)r.servicio=r.dia;if(r.dia==null&&r.servicio!=null)r.dia=r.servicio;
+    if(r.pagoDia==null&&r.fPagoDia!=null)r.pagoDia=r.fPagoDia;if(r.fPagoDia==null&&r.pagoDia!=null)r.fPagoDia=r.pagoDia;
+    if(r.categoria==null&&r.autoCat!=null)r.categoria=r.autoCat;if(r.autoCat==null&&r.categoria!=null)r.autoCat=r.categoria;
+    if(r.detalle==null&&r.autoDet!=null)r.detalle=r.autoDet;if(r.autoDet==null&&r.detalle!=null)r.autoDet=r.detalle;
+    if(r.pago==null&&r.autoPago!=null)r.pago=r.autoPago;if(r.autoPago==null&&r.pago!=null)r.autoPago=r.pago;
+    if(r.negocio==null&&r.autoNeg!=null)r.negocio=r.autoNeg;if(r.autoNeg==null&&r.negocio!=null)r.autoNeg=r.negocio;
+    if(r.estatus==null&&r.autoEst!=null)r.estatus=r.autoEst;if(r.autoEst==null&&r.estatus!=null)r.autoEst=r.estatus;
+  }});
+  if(typeof bks!=="undefined")bks=normBks(bks);
+}
+
 function saveCache(){try{localStorage.setItem(cacheKey(),JSON.stringify(stateJSON()))}catch(e){}}
-function loadCache(){try{const x=JSON.parse(localStorage.getItem(cacheKey())||"null");if(x){gastos=x.gastos||[];opts={...JSON.parse(JSON.stringify(DEF)),...(x.opts||{})};if(typeof bks!=="undefined")bks=x.bks||{};syncMonths()}}catch(e){}}
+function loadCache(){try{const x=JSON.parse(localStorage.getItem(cacheKey())||"null");if(x){gastos=x.gastos||[];opts={...JSON.parse(JSON.stringify(DEF)),...(x.opts||{})};if(typeof bks!=="undefined")bks=x.bks||{};normState();syncMonths()}}catch(e){}}
 function setStatus(){
   const e=$("#st");if(!e)return;
   if(!session){e.textContent="";return}
@@ -400,7 +422,7 @@ async function saveNow(){
   if(saving){saveAgain=true;return}
   saving=true;setStatus();
   try{
-    const{error}=await tmo(sb.from("app_data").upsert({user_id:session.user.id,data:stateJSON(),updated_at:new Date().toISOString()}),20000);
+    const{error}=await tmo(sb.from("app_data").upsert({user_id:session.user.id,data:stateJSON(),updated_at:new Date().toISOString()}),45000);
     if(error)throw error;
     dirty.delete("state");saveErr=false;lastSavedAt=new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"});saveCache();
   }catch(e){saveErr=true;window.__saveErr=(e&&(e.message||e.code||e.details))||String(e);console.error("saveNow",e)}
@@ -511,7 +533,7 @@ async function enterApp(sess){
     const d=row&&row.data?row.data:{};
     const empty=!d.gastos||!d.gastos.length;
     if(!row)await sb.from("app_data").upsert({user_id:sess.user.id,data:stateJSON()});
-    else{gastos=d.gastos||[];opts={...JSON.parse(JSON.stringify(DEF)),...(d.opts||{})};bks=d.bks||{};syncMonths();saveCache()}
+    else{gastos=d.gastos||[];opts={...JSON.parse(JSON.stringify(DEF)),...(d.opts||{})};bks=d.bks||{};normState();syncMonths();saveCache()}
     readOnly=false;viewOwner=null;document.body.classList.remove("ro");
     fillSelects();render();setStatus();renderCuenta();renderSwitcher();
     if(profile.role==="admin")renderAdmin();
@@ -782,19 +804,19 @@ async function backupNow(label,stamp){
   try{
     const pk=await pack(JSON.stringify({months,opts})),st=stamp||today();
     bks["bk_"+st]={d:st,l:label||"automático",n:gastos.length,i:0,of:1,c:pk.c,z:pk.z};
-    const ds=[...new Set(Object.values(bks).map(b=>b.d))].sort().reverse(),keep=new Set(ds.slice(0,7));
-    for(const id of Object.keys(bks))if(!keep.has(bks[id].d))delete bks[id];
+    const ds=[...new Set(Object.values(bks).map(b=>b&&b.d).filter(d=>typeof d==="string"))].sort().reverse(),keep=new Set(ds.slice(0,7));
+    for(const id of Object.keys(bks))if(!bks[id]||!keep.has(bks[id].d))delete bks[id];
     persist();return true;
   }catch(e){return false}
 }
 function autoBk(){
   if(autoDone||!session||readOnly||!gastos.length)return;
-  if(Object.values(bks).some(b=>b.d===today()))return;
+  if(Object.values(bks).some(b=>b&&b.d===today()))return;
   autoDone=true;backupNow("automático");
 }
 function renderBk(){
   const el=$("#bkl");if(!el)return;
-  const ds=[...new Set(Object.values(bks).map(b=>b.d))].sort().reverse();
+  const ds=[...new Set(Object.values(bks).map(b=>b&&b.d).filter(d=>typeof d==="string"))].sort().reverse();
   el.innerHTML=ds.map(d=>{const b=Object.values(bks).find(x=>x.d===d&&x.i===0)||Object.values(bks).find(x=>x.d===d);return `<li class="r"><div>${esc(d.slice(0,10))}${d.length>10?" "+esc(d.slice(11,13)+":"+d.slice(13,15)):""}<small>${b.n} registros · ${esc(b.l||"automático")}</small></div><div class="ra"><button class="dg" data-rb="${esc(d)}">Restaurar</button></div></li>`}).join("")||'<p class="mut">Aún no hay respaldos. El primero se crea al abrir la app con internet.</p>';
 }
 async function restaurar(st){
@@ -1014,7 +1036,7 @@ function renderIni(){
   const pt=grp(todos,g=>g.pago||"(sin dato)").sort((a,b)=>b[1]-a[1]),mx=pt.length?pt[0][1]:1;
   $("#it").innerHTML=pt.map(([k,v])=>`<button class="bar" ${k==="(sin dato)"?"":`data-ptj="${esc(k)}"`}><span class="bl">${esc(k)}</span><span class="bt"><i style="width:${v/mx*100}%"></i></span><b>${money(v)}</b></button>`).join("")||'<p class="mut">No debes nada pendiente.</p>';
   // 7) estado
-  const ub=Object.values(bks).map(b=>b.d).sort().pop();
+  const ub=Object.values(bks).map(b=>b&&b.d).filter(d=>typeof d==="string").sort().pop();
   $("#ie").textContent=mode==="db"?`Último respaldo: ${ub?fmF(ub.slice(0,10)):"aún no hay"} · ${dirty.size?dirty.size+" cambios por sincronizar":"todo sincronizado"}`:"";
 }
 /* ---------- gráficas 3D estilo Excel ---------- */
@@ -1405,12 +1427,12 @@ function renderSwitcher(){
 async function switchView(owner){
   if(owner===viewOwner)return;
   if(owner&&!readOnly)ownState=JSON.parse(JSON.stringify(stateJSON()));
-  if(!owner&&ownState){gastos=ownState.gastos;opts=ownState.opts;bks=ownState.bks||{};readOnly=false;viewOwner=null;document.body.classList.remove("ro");syncMonths();fillSelects();render();setStatus();renderSwitcher();return}
+  if(!owner&&ownState){gastos=ownState.gastos;opts=ownState.opts;bks=ownState.bks||{};normState();readOnly=false;viewOwner=null;document.body.classList.remove("ro");syncMonths();fillSelects();render();setStatus();renderSwitcher();return}
   if(!owner)return;
   toast("Cargando datos compartidos…");
   const{data,error}=await sb.from("app_data").select("data").eq("user_id",owner).maybeSingle();
   if(error||!data){toast("No se pudieron cargar los datos compartidos");return}
-  const d=data.data||{};gastos=d.gastos||[];opts={...JSON.parse(JSON.stringify(DEF)),...(d.opts||{})};bks=d.bks||{};
+  const d=data.data||{};gastos=d.gastos||[];opts={...JSON.parse(JSON.stringify(DEF)),...(d.opts||{})};bks=d.bks||{};normState();
   readOnly=true;viewOwner=owner;document.body.classList.add("ro");syncMonths();fillSelects();render();setStatus();renderSwitcher();
   toast("Viendo datos compartidos · solo lectura");
 }
@@ -1514,13 +1536,22 @@ async function wizFinish(skip){
 const diasMes=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
 const fechaDia=(y,m,d)=>y+"-"+String(m).padStart(2,"0")+"-"+String(Math.min(d,diasMes(y,m))).padStart(2,"0");
 function recPayDate(rec,y,m){return rec.pagoDia>=rec.servicio?fechaDia(y,m,rec.pagoDia):fechaDia(m===12?y+1:y,m===12?1:m+1,rec.pagoDia)}
-function recRecord(rec,ciclo){return gastos.find(g=>g.extra&&g.extra.rec===rec.id&&g.extra.ciclo===ciclo)}
+function recRecord(rec,ciclo){
+  const m=gastos.find(g=>g.extra&&g.extra.rec===rec.id&&g.extra.ciclo===ciclo);
+  if(m)return m;
+  /* registros generados por la app anterior: sin marca extra, se reconocen por
+     detalle + fecha de pago del ciclo (evita duplicados al migrar) */
+  const[y,mo]=ciclo.split("-").map(Number),pay=recPayDate(rec,y,mo),det=rec.detalle||rec.autoDet||rec.n;
+  return gastos.find(g=>g.detalle===det&&g.fecha===pay);
+}
 function genRecurrentes(){
   if(readOnly||!session)return;
   const hoy=today(),[hy,hm]=hoy.split("-").map(Number);let made=0;
-  (opts.recurrentes||[]).filter(r=>r.auto).forEach(rec=>{
+  (opts.recurrentes||[]).filter(r=>r.auto&&r.servicio&&r.pagoDia).forEach(rec=>{
     [[hy,hm],[hm===1?hy-1:hy,hm===1?12:hm-1]].forEach(([y,m])=>{
       const ciclo=y+"-"+String(m).padStart(2,"0"),serv=fechaDia(y,m,rec.servicio);
+      if(rec.autoDesde&&ciclo<rec.autoDesde)return;
+      if(rec.autoHasta&&ciclo>rec.autoHasta)return;
       if(hoy<serv||recRecord(rec,ciclo))return;
       gastos.push({id:"g"+Date.now().toString(36)+Math.floor(Math.random()*1e6),fecha:recPayDate(rec,y,m),monto:rec.monto,
         negocio:rec.negocio||"Personal",categoria:rec.categoria||"Servicios",detalle:rec.detalle||rec.n,pago:rec.pago||"Efectivo",
@@ -1661,7 +1692,7 @@ function bindWeb(){
       if(!g&&d.months)g=Object.values(d.months).flat();
       if(!Array.isArray(g))throw new Error("formato");
       if(!confirm("Se reemplazarán tus datos actuales con el respaldo ("+g.length+" registros). ¿Continuar?"))return;
-      gastos=g;opts={...JSON.parse(JSON.stringify(DEF)),...(o||{})};bks=d.bks||{};opts.onboarded=true;
+      gastos=g;opts={...JSON.parse(JSON.stringify(DEF)),...(o||{})};bks=d.bks||{};normState();opts.onboarded=true;
       syncMonths();persist();await saveNow();fillSelects();render();
       toast(saveErr?"⚠️ Importado en este dispositivo; error al subir a la nube":"✅ Respaldo importado y guardado en la nube");
     }catch(err){console.error("import",err);toast("No se pudo importar ("+f.name+", "+Math.round(f.size/1024)+" KB): "+String(err&&err.message||err).slice(0,120))}
