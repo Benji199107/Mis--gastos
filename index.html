@@ -1677,4 +1677,26 @@ function bindWeb(){
 
 resetForm();init();
 ["es","en","pt"].forEach(k=>{const e=document.querySelector(`[data-lg="${k}"] .fl`);if(e)e.innerHTML=flag(k)});aplicaIdioma();
-</script></body></html>
+</script>
+<script>
+// Botón de ojo para ver/ocultar contraseña en todos los campos de contraseña
+(function(){
+  function addEye(inp){
+    if(inp.dataset.eye) return; inp.dataset.eye = '1';
+    var wrap = document.createElement('span');
+    wrap.style.cssText = 'position:relative;display:block';
+    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+    inp.style.paddingRight = '44px';
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.textContent = '👁️';
+    btn.setAttribute('aria-label','Mostrar u ocultar contraseña');
+    btn.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:20px;cursor:pointer;padding:6px;line-height:1';
+    btn.onclick = function(){ inp.type = (inp.type === 'password') ? 'text' : 'password'; btn.textContent = (inp.type === 'password') ? '👁️' : '🙈'; inp.focus(); };
+    wrap.appendChild(btn);
+  }
+  function scan(){ document.querySelectorAll('input[type="password"]').forEach(addEye); }
+  scan();
+  new MutationObserver(scan).observe(document.body, {childList:true, subtree:true});
+})();
+</script>
+</body></html>
