@@ -433,6 +433,11 @@ const SB_URL="https://jhbvgaeiyulstwkeuosd.supabase.co";
 const SB_KEY="sb_publishable_h7rAv0s665OMtLwZtJN2rA_oAg-sxuf";
 let sb=null,session=null,profile=null,shares=[],readOnly=false,viewOwner=null,ownState=null;
 let saveTimer=null,saving=false,saveAgain=false,saveErr=false,lastSavedAt=null;
+/* Protección anti-sobrescritura (12 dic 2026): nunca guardar en la nube antes de
+   cargar bien de la nube, ni guardar un estado vacío sobre datos que sí existían,
+   salvo acción explícita del usuario (importar respaldo, restaurar, eliminar). */
+let cloudLoaded=false,cloudHadData=false,allowEmptySave=false,loadFailed=false;
+const saveBlocked=()=>!cloudLoaded||(cloudHadData&&!gastos.length&&!allowEmptySave);
 const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms))]);
 let months={},dirty=new Set(),ver={};
 const rebuild=()=>{gastos=Object.values(months).flat()};
@@ -467,13 +472,15 @@ function setStatus(){
   const e=$("#st");if(!e)return;
   if(!session){e.textContent="";return}
   if(readOnly){e.textContent="👁️ Datos compartidos · solo lectura";return}
+  if(loadFailed||saveBlocked()){e.innerHTML='⚠️ No se cargaron tus datos de la nube. No se guardará nada hasta recargar. <button class="linkb" id="st-reload">Reintentar</button>';const b=$("#st-reload");if(b)b.onclick=()=>location.reload();return}
   if(saveErr){e.innerHTML='⚠️ Error al guardar en la nube. Tus cambios están en este dispositivo. <button class="linkb" id="st-retry">Reintentar</button>'+(window.__saveErr?'<br><small>'+String(window.__saveErr).slice(0,180)+'</small>':'');const b=$("#st-retry");if(b)b.onclick=()=>{saveErr=false;setStatus();saveNow()};return}
   if(saving||dirty.size){e.textContent="● Guardando en la nube…";return}
   e.textContent="● ✓ Guardado en la nube"+(lastSavedAt?" · "+lastSavedAt:"");
 }
-function scheduleSave(){if(readOnly||!session)return;dirty.add("state");saveCache();setStatus();clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,700)}
+function scheduleSave(){if(readOnly||!session)return;dirty.add("state");saveCache();setStatus();if(saveBlocked())return;clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,700)}
 async function saveNow(){
   if(readOnly||!session||!sb)return;
+  if(saveBlocked()){setStatus();return}
   if(saving){saveAgain=true;return}
   saving=true;setStatus();
   try{
@@ -498,7 +505,7 @@ async function saveG(g,q){
 }
 async function delG(id){
   if(readOnly){toast("Solo lectura: no puedes modificar estos datos");return}
-  gastos=gastos.filter(x=>x.id!==id);persist();render();toast("Registro eliminado");
+  gastos=gastos.filter(x=>x.id!==id);allowEmptySave=true;persist();render();toast("Registro eliminado");
 }
 async function saveO(){
   if(readOnly){toast("Solo lectura: no puedes modificar estos datos");fillSelects();render();return false}
@@ -566,7 +573,7 @@ async function authGo(){
   auBusy(false);
 }
 async function enterApp(sess){
-  session=sess;mode="db";
+  session=sess;mode="db";cloudLoaded=false;cloudHadData=false;allowEmptySave=false;loadFailed=false;
   $("#auth").hidden=true;
   loadCache();fillSelects();render();setStatus();
   try{
@@ -587,14 +594,15 @@ async function enterApp(sess){
     shares=sh||[];
     const d=row&&row.data?row.data:{};
     const empty=!d.gastos||!d.gastos.length;
-    if(!row)await sb.from("app_data").upsert({user_id:sess.user.id,data:stateJSON()});
-    else{gastos=d.gastos||[];opts={...JSON.parse(JSON.stringify(DEF)),...(d.opts||{})};bks=d.bks||{};normState();syncMonths();saveCache()}
+    if(!row){const{error:ie}=await sb.from("app_data").upsert({user_id:sess.user.id,data:stateJSON()});if(ie)throw ie;cloudLoaded=true;cloudHadData=false}
+    else{gastos=d.gastos||[];opts={...JSON.parse(JSON.stringify(DEF)),...(d.opts||{})};bks=d.bks||{};normState();syncMonths();saveCache();cloudLoaded=true;cloudHadData=gastos.length>0}
     readOnly=false;viewOwner=null;document.body.classList.remove("ro");
     fillSelects();render();setStatus();renderCuenta();renderSwitcher();
     if(profile.role==="admin")renderAdmin();
     genRecurrentes();autoBk();
     if(empty&&!opts.onboarded)openWizard();
   }catch(e){
+    cloudLoaded=false;loadFailed=true;
     console.error("enterApp",e);
     try{renderCuenta()}catch(_){}
     toast("No se pudieron cargar tus datos: "+String(e&&e.message||e).slice(0,140));
@@ -614,7 +622,7 @@ async function init(){
   sb.auth.onAuthStateChange((ev,sess)=>{
     if(ev==="PASSWORD_RECOVERY"){session=sess;$("#auth").hidden=false;setAuthMode("newpw");return}
     if(ev==="SIGNED_IN"&&sess&&!session)enterApp(sess);
-    if(ev==="SIGNED_OUT"){session=null;profile=null;$("#auth").hidden=false;setAuthMode("login")}
+    if(ev==="SIGNED_OUT"){session=null;profile=null;cloudLoaded=false;cloudHadData=false;allowEmptySave=false;loadFailed=false;$("#auth").hidden=false;setAuthMode("login")}
   });
   const{data}=await sb.auth.getSession();
   if(recovery&&data.session){session=data.session;setAuthMode("newpw");return}
@@ -882,7 +890,7 @@ async function restaurar(st){
   try{
     const dt=JSON.parse(await unpack(parts.map(p=>p.z).join(""),parts[0].c));
     await backupNow("antes de restaurar",today()+"-"+hhmm());
-    months=dt.months||{};rebuild();
+    months=dt.months||{};rebuild();allowEmptySave=true;cloudLoaded=true;loadFailed=false;cloudHadData=gastos.length>0;
     opts={...JSON.parse(JSON.stringify(DEF)),...dt.opts};
     persist();fillSelects();render();toast("Respaldo restaurado")
   }catch(e){toast("No se pudo restaurar el respaldo")}
@@ -1755,7 +1763,7 @@ function bindWeb(){
       if(!g&&d.months)g=Object.values(d.months).flat();
       if(!Array.isArray(g))throw new Error("formato");
       if(!confirm("Se reemplazarán tus datos actuales con el respaldo ("+g.length+" registros). ¿Continuar?"))return;
-      gastos=g;opts={...JSON.parse(JSON.stringify(DEF)),...(o||{})};bks=d.bks||{};normState();opts.onboarded=true;
+      gastos=g;opts={...JSON.parse(JSON.stringify(DEF)),...(o||{})};bks=d.bks||{};normState();opts.onboarded=true;allowEmptySave=true;cloudLoaded=true;loadFailed=false;cloudHadData=gastos.length>0;
       syncMonths();persist();await saveNow();fillSelects();render();
       toast(saveErr?"⚠️ Importado en este dispositivo; error al subir a la nube":"✅ Respaldo importado y guardado en la nube");
     }catch(err){console.error("import",err);toast("No se pudo importar ("+f.name+", "+Math.round(f.size/1024)+" KB): "+String(err&&err.message||err).slice(0,120))}
