@@ -595,7 +595,9 @@ async function enterApp(sess){
     genRecurrentes();autoBk();
     if(empty&&!opts.onboarded)openWizard();
   }catch(e){
-    toast("No se pudieron cargar tus datos. Revisa tu conexión.");
+    console.error("enterApp",e);
+    try{renderCuenta()}catch(_){}
+    toast("No se pudieron cargar tus datos: "+String(e&&e.message||e).slice(0,140));
     setStatus();
   }
 }
