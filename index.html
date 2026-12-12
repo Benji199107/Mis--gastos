@@ -1664,7 +1664,7 @@ function bindWeb(){
       gastos=g;opts={...JSON.parse(JSON.stringify(DEF)),...(o||{})};bks=d.bks||{};opts.onboarded=true;
       syncMonths();persist();await saveNow();fillSelects();render();
       toast(saveErr?"⚠️ Importado en este dispositivo; error al subir a la nube":"✅ Respaldo importado y guardado en la nube");
-    }catch(err){toast("Ese archivo no es un respaldo válido de Mis gastos")}
+    }catch(err){console.error("import",err);toast("No se pudo importar ("+f.name+", "+Math.round(f.size/1024)+" KB): "+String(err&&err.message||err).slice(0,120))}
   };
   document.addEventListener("click",e=>{
     if(!readOnly)return;
