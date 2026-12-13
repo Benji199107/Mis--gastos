@@ -445,7 +445,7 @@ details.ordcard>summary h2{display:inline}
   <p class="st">Aquí solo ves datos de las cuentas, nunca los gastos de cada usuario.</p>
   <div class="acts"><button class="btn sec sm" id="adm-reload">Actualizar lista</button></div>
  </div>
- <p class="st" style="text-align:center">Versión web · escritorio optimizado · comparativo corregido · 12 dic 2026</p>
+ <p class="st" style="text-align:center">Versión web · escritorio optimizado · comparativo corregido · reportes simples para cuentas nuevas · 12 dic 2026</p>
  <div id="oc"></div></section>
 </div><div id="toast"></div>
 
@@ -634,7 +634,13 @@ async function enterApp(sess){
     fillSelects();render();setStatus();renderCuenta();renderSwitcher();
     if(profile.role==="admin")renderAdmin();
     genRecurrentes();autoBk();
-    if(empty&&!opts.onboarded)openWizard();
+    if(empty&&!opts.onboarded){
+      /* cuenta nueva: Reportes simple, solo lo esencial visible */
+      if(!Array.isArray(opts.repOcultos)||!opts.repOcultos.length)
+        opts.repOcultos=["auto","msi","pagosMes","descForma","tablaDin","infonavit","comparativo","presupuestos"];
+      render();
+      openWizard();
+    }
   }catch(e){
     cloudLoaded=false;loadFailed=true;
     console.error("enterApp",e);
@@ -1975,6 +1981,7 @@ function bindDec(){
     const b=e.target.closest&&e.target.closest("[data-dec]");if(!b)return;
     const a=b.dataset.dec;
     if(a==="guia-x"){try{localStorage.setItem("gastos-guia-cerrada","1")}catch(x){}$("#ini-guia").hidden=true}
+    else if(a==="rep-guia-x"){try{localStorage.setItem("gastos-guia-rep-cerrada","1")}catch(x){}const g=$("#rep-guia");if(g)g.hidden=true}
     else if(a==="guia-rec"){const r=$("#ini-recurrentes");if(r){r.open=true;r.scrollIntoView({behavior:"smooth"})}abreRec(null)}
     else if(a==="ini-up")decMove("iniOrden",INI_SECS,b.dataset.id,-1);
     else if(a==="ini-down")decMove("iniOrden",INI_SECS,b.dataset.id,1);
@@ -2276,11 +2283,39 @@ function renderDec(){
   if(rol)rol.innerHTML=repOrd.map((id,i)=>`<div class="ordrow"><span>${i+1}. ${esc(REP_SECS.find(s=>s[0]===id)[1])}${ocultos.includes(id)?' <small class="mut">(oculto)</small>':""}</span>
     <button class="btn sec sm" data-dec="rep-up" data-id="${id}" ${i===0?"disabled":""} aria-label="Subir">↑</button>
     <button class="btn sec sm" data-dec="rep-down" data-id="${id}" ${i===repOrd.length-1?"disabled":""} aria-label="Bajar">↓</button></div>`).join("");
+  /* guía corta de Reportes (primera visita) */
+  if(!$("#rep-guia")&&$("#tab-rep")){
+    const g=decCard("rep-guia",`<button class="xb" data-dec="rep-guia-x" style="float:right" aria-label="Cerrar guía">✕</button>
+     <h2>📊 Tus reportes en 30 segundos</h2>
+     <p class="st">Los <b>filtros</b> de arriba (año, mes, categoría…) cambian las cifras de casi todas las secciones. Empieza con lo esencial: tu <b>resumen</b>, el <b>gasto por mes</b> y lo <b>pendiente por tarjeta</b>.</p>
+     <p class="st">Hay más reportes guardados en <b>“Reportes ocultos”</b>, abajo: muéstralos cuando los necesites. Con 👁 Ocultar y “Ordenar reportes” dejas esta página a tu gusto.</p>`);
+    g.style.order=1;
+    try{if(localStorage.getItem("gastos-guia-rep-cerrada")==="1")g.hidden=true}catch(e){}
+    $("#tab-rep").prepend(g);
+  }
   const ocCard=$("#rep-ocultos");
   if(ocCard){ocCard.hidden=!ocultos.length;
     $("#rep-ocultos-t").textContent="Reportes ocultos ("+ocultos.length+")";
     $("#rep-ocultos-l").innerHTML=ocultos.map(id=>`<div class="ordrow"><span>${esc((REP_SECS.find(s=>s[0]===id)||[id,id])[1])}</span>
       <button class="btn sec sm" data-dec="rep-show" data-id="${id}">Mostrar</button></div>`).join("")}
+  const REP_HELP={
+    kpis:"Tu foto del periodo elegido: cuánto entró, cuánto salió y cuánto te queda.",
+    auto:"Pagos que se repiten cada mes (renta, luz, internet): la app los crea sola el día que toca.",
+    gastoMes:"Cuánto gastaste en cada mes del año. Solo le afecta el filtro de año.",
+    msi:"Compras a meses sin intereses: cuánto llevas pagado y cuánto te falta de cada una.",
+    pagosMes:"Tus pagos agrupados por quincena: los del día 15 y los del día 30.",
+    pendTarjeta:"Lo que todavía debes en cada tarjeta, para que no se te pase ninguna fecha.",
+    descForma:"En qué se va tu dinero según cómo pagaste: efectivo, débito o cada tarjeta.",
+    tablaDin:"Cruza dos datos a tu gusto, por ejemplo categoría contra mes, para ver patrones.",
+    infonavit:"Compara lo que pagas de renta contra un crédito INFONAVIT, mes a mes.",
+    ingGasAho:"Ingresos, gastos y ahorro lado a lado para ver si el mes cerró en verde.",
+    comparativo:"Compara dos periodos (mes contra mes o año contra año). Solo obedece sus propios selectores, no los filtros de arriba.",
+    presupuestos:"Pon un tope mensual por categoría y la app te avisa cuando te acercas.",
+    registros:"La lista de movimientos que cumplen los filtros de arriba."};
+  REP_SECS.forEach(([id])=>{const el=document.querySelector(`[data-rep-sec="${id}"]`);
+    if(el&&REP_HELP[id]&&!el.querySelector(".rep-help")){
+      const hp=document.createElement("p");hp.className="st rep-help";hp.textContent=REP_HELP[id];
+      const h2=el.querySelector("h2");if(h2&&h2.nextSibling)el.insertBefore(hp,h2.nextSibling);else el.prepend(hp)}});
   REP_SECS.forEach(([id])=>{const el=document.querySelector(`[data-rep-sec="${id}"]`);
     if(!el||el.querySelector("[data-dec='rep-hide']"))return;
     const b=document.createElement("button");b.className="btn sec sm";b.textContent="👁 Ocultar";
