@@ -230,6 +230,20 @@ details.ordcard>summary h2{display:inline}
  #tab-reg{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
 }
 @media (min-width:1700px){.w{max-width:1760px}}
+/* Comparativo como la app actual */
+#cmp-ctrls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+#cmp-ctrls .sls{margin:0}
+#cmp-ctrls .g{display:flex;align-items:center;gap:8px}
+#cmp-ctrls .f{margin:0}
+#cmp-ctrls select{width:auto;font-weight:700}
+.cmp-vs{color:var(--mut);font-weight:700}
+#cmps{font-size:15px}
+#cmpc .gb{justify-content:space-between;gap:8px}
+#cmpc .gc{height:230px;gap:4px}
+#cmpc .gx{width:36px}
+#cmpc .gx small{writing-mode:horizontal-tb;transform:none;font-size:10px;font-weight:600;margin-bottom:4px}
+#cmpc .gx i{width:100%;margin:0;background-image:none;border:0;border-radius:3px 3px 0 0}
+#cmpc .gx i::before,#cmpc .gx i::after{display:none}
 </style></head><body><div id="anim-bg" hidden></div>
 <div id="auth" class="ovl">
  <div class="box">
@@ -431,7 +445,7 @@ details.ordcard>summary h2{display:inline}
   <p class="st">Aquí solo ves datos de las cuentas, nunca los gastos de cada usuario.</p>
   <div class="acts"><button class="btn sec sm" id="adm-reload">Actualizar lista</button></div>
  </div>
- <p class="st" style="text-align:center">Versión web · escritorio optimizado · 12 dic 2026</p>
+ <p class="st" style="text-align:center">Versión web · escritorio optimizado · comparativo corregido · 12 dic 2026</p>
  <div id="oc"></div></section>
 </div><div id="toast"></div>
 
@@ -967,7 +981,7 @@ async function pdfReporte(){
       const inf=sumA(gastos.filter(g=>g.categoria==="INFONAVIT"&&g.mov!=="INGRESO"&&g.estatus==="PAGADO")),ren=sumA(gastos.filter(g=>g.mov==="INGRESO"&&(g.detalle||"").startsWith("RENTA DE CASA"))),pt=inf+ren;
       if(!pt)nodata();else[["INFONAVIT (gasto)",inf,[.92,.35,.05]],["Renta de mi casa (ingreso)",ren,[.09,.64,.29]]].forEach(([l,v,c])=>{if(y<M+14)np();tx(cut(tr(l),150),M);pg.drawRectangle({x:M+160,y:y-1,width:Math.max(v/pt*220,1),height:8,color:rgb(...c)});tx(money(v)+"  "+(v/pt*100).toFixed(1)+"%",M+395);y-=13})}
     if(PK.cmp){sec("Comparativo");
-      const mes=CMP.m==="mes",key=g=>mes?g.fecha.slice(0,7):g.fecha.slice(0,4),base=gastos.filter(g=>has(R.neg,g.negocio)&&has(R.est,g.estatus)),gs=base.filter(isG),ks=[...new Set(base.map(key))].sort(),lab=k=>mes?new Date(k+"-15").toLocaleDateString("es-MX",{month:"short",year:"numeric"}):k;
+      const mes=CMP.m==="mes",key=g=>mes?g.fecha.slice(0,7):g.fecha.slice(0,4),gs=gastos.filter(g=>g.fecha&&(g.mov||"GASTO")!=="INGRESO"&&g.estatus==="PAGADO"),ks=[...new Set(gs.map(key))].sort(),lab=k=>mes?new Date(k+"-15").toLocaleDateString("es-MX",{month:"short",year:"numeric"}):k;
       if(!ks.includes(CMP.a)||!ks.includes(CMP.b))nodata();else{
         const A=gs.filter(g=>key(g)===CMP.a),B=gs.filter(g=>key(g)===CMP.b),ta=sumA(A),tb=sumA(B),la=lab(CMP.a),lb=lab(CMP.b);
         let rows;if(mes){const cs=grp(A.concat(B),g=>g.categoria||"?").sort((a,b)=>b[1]-a[1]).slice(0,8).map(c=>c[0]);rows=cs.map(c=>[c,sumA(A.filter(g=>(g.categoria||"?")===c)),sumA(B.filter(g=>(g.categoria||"?")===c))])}
@@ -2361,6 +2375,56 @@ const decMasSoon=()=>{clearTimeout(decMasT);decMasT=setTimeout(decMasonry,60)};
 window.addEventListener("resize",decMasSoon);
 document.addEventListener("click",decMasSoon,true);
 document.addEventListener("toggle",decMasSoon,true);
+/* ---------- Comparativo como la app actual: desacoplado de filtros ----------
+   Solo aplican sus propios controles (Mes|Año y los dos periodos).
+   Gasto pagado real: mov != INGRESO y estatus PAGADO. Sin filtros de
+   Reportes (año/mes/negocio/estatus) ni de Inicio. */
+CMP={m:"anio",a:"",b:""};
+function cmpSetup(){
+  const card=$("#cmpc")&&$("#cmpc").closest(".card");if(!card||card.dataset.cmpDec)return;
+  card.dataset.cmpDec="1";
+  const h2=card.querySelector("h2");
+  const note=document.createElement("p");note.className="st";note.id="cmp-note";
+  note.textContent="Se calcula solo con los periodos de arriba, sin los filtros de Reportes ni de Inicio: muestra el gasto pagado real de cada periodo.";
+  if(h2)h2.after(note);
+  const bm=$("#cmpm"),by=$("#cmpy");
+  if(bm)bm.textContent="Mes";if(by)by.textContent="Año";
+  const sls=card.querySelector(".sls"),g=card.querySelector(".g");
+  const ctrls=document.createElement("div");ctrls.id="cmp-ctrls";
+  if(sls)ctrls.appendChild(sls);
+  if(g){g.querySelectorAll("label").forEach(l=>l.style.display="none");
+    const vs=document.createElement("span");vs.textContent="vs";vs.className="cmp-vs";
+    g.insertBefore(vs,g.children[1]||null);ctrls.appendChild(g)}
+  const cmps=$("#cmps");if(cmps)card.insertBefore(ctrls,cmps);else card.appendChild(ctrls);
+}
+function renderCmp(){
+  if(!$("#cmpa"))return;
+  cmpSetup();
+  const mes=CMP.m==="mes",key=g=>mes?g.fecha.slice(0,7):g.fecha.slice(0,4);
+  const gs=gastos.filter(g=>g.fecha&&(g.mov||"GASTO")!=="INGRESO"&&g.estatus==="PAGADO");
+  const ks=[...new Set(gs.map(key))].sort();
+  const lab=k=>mes?new Date(k+"-15").toLocaleDateString("es-MX",{month:"short",year:"numeric"}):k;
+  if(!ks.includes(CMP.a)||!ks.includes(CMP.b)){
+    const hoy=today(),cur=mes?hoy.slice(0,7):hoy.slice(0,4);
+    CMP.b=ks.includes(cur)?cur:(ks[ks.length-1]||"");
+    const i=ks.indexOf(CMP.b);
+    CMP.a=(i>0?ks[i-1]:ks[0])||"";
+  }
+  $("#cmpm").classList.toggle("on",mes);$("#cmpy").classList.toggle("on",!mes);
+  const opt=v=>ks.map(k=>`<option value="${k}"${k===v?" selected":""}>${lab(k)}</option>`).join("");
+  $("#cmpa").innerHTML=opt(CMP.a);$("#cmpb").innerHTML=opt(CMP.b);
+  const A=gs.filter(g=>key(g)===CMP.a),B=gs.filter(g=>key(g)===CMP.b),ta=sumA(A),tb=sumA(B),d=tb-ta;
+  $("#cmps").innerHTML=ks.length?`${money(ta)} → <b>${money(tb)}</b> · ${money(d)}`:"";
+  let gr;
+  if(mes){const cs=grp(A.concat(B),g=>g.categoria||"—").sort((a,b)=>b[1]-a[1]).slice(0,8).map(c=>c[0]);
+    gr=cs.map(c=>({l:c.slice(0,11),v:[sumA(A.filter(g=>(g.categoria||"—")===c)),sumA(B.filter(g=>(g.categoria||"—")===c))]}))}
+  else{const MN=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"];
+    gr=MN.map((n,i)=>{const m=String(i+1).padStart(2,"0");
+      return {l:n,v:[sumA(A.filter(g=>g.fecha.slice(5,7)===m)),sumA(B.filter(g=>g.fecha.slice(5,7)===m))]}})}
+  $("#cmpc").innerHTML=ks.length
+    ?gb(gr,[[lab(CMP.a),"#2563eb"],[lab(CMP.b),"#16a34a"]]).replace(/<div class="leg">.*?<\/div>/,"")
+    :'<p class="mut">Sin datos</p>';
+}
 
 resetForm();init();
 ["es","en","pt"].forEach(k=>{const e=document.querySelector(`[data-lg="${k}"] .fl`);if(e)e.innerHTML=flag(k)});aplicaIdioma();
