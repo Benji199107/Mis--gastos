@@ -299,6 +299,37 @@ body.ro .ra button,body.ro .acts .btn{opacity:.45}
  .ff::before{opacity:.7}
 }
 
+/* --- Galaxia inferior (25 dic 2026): espiral girando muy lento en la
+       parte baja, cometa que pasa y estrellas que suben flotando.
+       Va en el tema Galaxia y, en el login, bajo cualquier fondo elegido. --- */
+.gx-bottom{position:absolute;left:50%;bottom:-9%;width:min(165vw,1080px);aspect-ratio:2.7;transform:translateX(-50%);pointer-events:none;z-index:1}
+.gx-bottom .gx-disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse 46% 62% at 50% 50%,rgba(255,247,214,.95) 0%,rgba(253,230,138,.55) 12%,rgba(196,181,253,.42) 30%,rgba(124,58,237,.28) 52%,rgba(59,7,100,0) 74%);filter:blur(6px)}
+.gx-bottom svg.gx-spiral{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform-origin:50% 50%;animation:gx-spin 110s linear infinite;will-change:transform}
+@keyframes gx-spin{from{transform:rotate(0deg) scaleY(.42)}to{transform:rotate(360deg) scaleY(.42)}}
+.gx-bottom .gx-core{position:absolute;left:50%;top:50%;width:13%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#fffdf2 0%,#fde68a 38%,rgba(245,158,11,.0) 72%);filter:blur(2px);animation:gx-core 7s ease-in-out infinite alternate}
+@keyframes gx-core{from{opacity:.82;transform:translate(-50%,-50%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
+.gx-comet{position:absolute;left:104%;bottom:64%;width:min(34vw,240px);height:3px;border-radius:3px;background:linear-gradient(90deg,transparent,rgba(147,197,253,.55) 55%,#fff);opacity:0;will-change:transform,opacity;animation:gx-comet 15s linear infinite}
+.gx-comet::after{content:"";position:absolute;right:-3px;top:50%;width:11px;height:11px;transform:translateY(-50%);border-radius:50%;background:radial-gradient(circle,#fff 0%,#bfdbfe 45%,rgba(147,197,253,0) 75%);box-shadow:0 0 18px 7px rgba(147,197,253,.75)}
+@keyframes gx-comet{0%,58%{transform:translate3d(0,0,0) rotate(16deg);opacity:0}62%{opacity:1}76%{transform:translate3d(-118vw,17vh,0) rotate(16deg);opacity:0}100%{transform:translate3d(-118vw,17vh,0) rotate(16deg);opacity:0}}
+.gx-rise{position:absolute;bottom:6%;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px rgba(255,255,255,.65);opacity:0;will-change:transform,opacity;animation:gx-rise linear infinite}
+@keyframes gx-rise{0%{transform:translate3d(0,0,0) scale(.6);opacity:0}14%{opacity:.95}72%{opacity:.55}100%{transform:translate3d(var(--sway,18px),-46vh,0) scale(1.15);opacity:0}}
+/* adaptación a computadora: todos los temas crecen con la pantalla */
+@media (min-width:900px){
+ .gx-bottom{width:min(92vw,1240px);bottom:-13%}
+ .gx-planet{width:84px;height:84px;right:12%}
+ .ff-moon{width:68px;height:68px}
+ .ff-grass{height:130px}
+ .anim-scene .cat-walk{width:min(30vw,272px)}
+ .anim-scene .cat-walk.far{width:min(21vw,178px)}
+ .anim-scene .yarn2{width:62px;height:62px}
+ .anim-scene .paw2{width:32px;height:32px}
+}
+@media (min-width:1600px){.gx-bottom{width:min(78vw,1420px)}}
+@media (prefers-reduced-motion:reduce){
+ .gx-bottom svg.gx-spiral,.gx-bottom .gx-core{animation:none!important}
+ .gx-comet,.gx-rise{display:none}
+}
+
 /* ---------- diciembre: Inicio / Reportes ordenables ---------- */
 #tab-ini:not([hidden]),#tab-rep:not([hidden]){display:flex;flex-direction:column}
 @media (min-width:900px){#tab-ini:not([hidden]),#tab-rep:not([hidden]){display:grid}}
@@ -2001,6 +2032,23 @@ const ANIM_SVG={
 /* pseudo-aleatorio estable: la escena no "salta" entre renders */
 const prand=s=>{const x=Math.sin(s*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 const SPARK_SVG=c=>`<svg viewBox="0 0 100 100"><path d="M50 2l8.5 39.5L98 50l-39.5 8.5L50 98l-8.5-39.5L2 50l39.5-8.5z" fill="${c}"/><circle cx="50" cy="50" r="7" fill="#fff7d6"/></svg>`;
+/* Galaxia inferior: espiral de estrellas girando muy lento, cometa
+   periódico y estrellas que suben flotando desde la parte baja. */
+function galaxyBottomHTML(){
+  const cols=["#ffffff","#fde68a","#c4b5fd","#93c5fd","#fbcfe8"];
+  let dots="";
+  for(let arm=0;arm<3;arm++)for(let i=0;i<46;i++){
+    const t=i/45,a=arm*2.094+t*4.4,r=8+t*190;
+    const x=250+Math.cos(a)*r*(0.92+prand(arm*97+i)*0.16),y=250+Math.sin(a)*r*(0.92+prand(arm*57+i)*0.16);
+    const sz=(1.1+(1-t)*2.6+prand(i*3+arm)*1.4).toFixed(1);
+    dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${sz}" fill="${cols[(i+arm)%cols.length]}" opacity="${(0.35+t*0.6).toFixed(2)}"/>`;
+  }
+  let rise=Array.from({length:22},(_,i)=>{
+    const sz=(2+prand(i*7+2)*3.4).toFixed(1);
+    return `<i class="gx-rise" style="left:${(4+prand(i*11+3)*92).toFixed(1)}%;width:${sz}px;height:${sz}px;background:${cols[i%cols.length]};animation-duration:${(11+prand(i*13+5)*10).toFixed(1)}s;animation-delay:${(-prand(i*17+7)*18).toFixed(1)}s;--sway:${((prand(i*19+1)-.5)*90).toFixed(0)}px"></i>`;
+  }).join("");
+  return `<span class="gx-bottom" aria-hidden="true"><span class="gx-disc"></span><svg class="gx-spiral" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid meet">${dots}</svg><span class="gx-core"></span><span class="gx-comet"></span>${rise}</span>`;
+}
 function galaxyHTML(){
   const cols=["#ffffff","#c4b5fd","#93c5fd","#fde68a","#fbcfe8"];
   let s='<span class="gx-band"></span><span class="gx-nebula n1"></span><span class="gx-nebula n2"></span><span class="gx-nebula n3"></span><span class="gx-nebula n4"></span>';
@@ -2015,6 +2063,7 @@ function galaxyHTML(){
   }).join("");
   s+='<span class="gx-planet"><svg viewBox="0 0 100 100"><defs><radialGradient id="gxp" cx="35%" cy="32%"><stop offset="0%" stop-color="#ddd6fe"/><stop offset="55%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#4c1d95"/></radialGradient></defs><circle cx="50" cy="50" r="24" fill="url(#gxp)"/><path d="M31 42q19-9 38 0M29 56q21 10 42 0" stroke="rgba(255,255,255,.35)" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="54" rx="45" ry="12" fill="none" stroke="rgba(253,230,138,.85)" stroke-width="5" transform="rotate(-14 50 54)"/></svg></span>';
   s+='<span class="gx-shoot" style="left:88%;top:6%"></span><span class="gx-shoot" style="left:70%;top:-2%;animation-delay:6.5s;animation-duration:17s"></span>';
+  s+=galaxyBottomHTML();
   return s;
 }
 const FF_SVG=`<svg viewBox="0 0 60 60"><g class="ff-wing ff-wing-l"><ellipse cx="17" cy="20" rx="15" ry="6.5" fill="rgba(255,255,255,.62)" transform="rotate(-32 17 20)"/></g><g class="ff-wing ff-wing-r"><ellipse cx="43" cy="20" rx="15" ry="6.5" fill="rgba(255,255,255,.62)" transform="rotate(32 43 20)"/></g><path d="M26 12q-6-8-13-9M34 12q6-8 13-9" stroke="#3f2d16" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="13" cy="3" r="2.4" fill="#facc15"/><circle cx="47" cy="3" r="2.4" fill="#facc15"/><path d="M24 34l-9 8M36 34l9 8M23 42l-8 10M37 42l8 10" stroke="#3f2d16" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="30" cy="30" rx="9" ry="13" fill="#4a3418"/><ellipse class="ff-abdomen" cx="30" cy="40" rx="7.5" ry="10" fill="#fde047"/><path d="M24 36h12M23.5 42h13" stroke="rgba(146,64,14,.55)" stroke-width="2"/><circle cx="30" cy="15" r="7" fill="#2b1d0c"/><circle cx="27.5" cy="13.5" r="1.8" fill="#fde68a"/><circle cx="32.5" cy="13.5" r="1.8" fill="#fde68a"/></svg>`;
@@ -2110,6 +2159,8 @@ function applyLoginBg(){
   if(!layer){layer=document.createElement("div");layer.id="login-bg-layer";layer.setAttribute("aria-hidden","true");auth.prepend(layer)}
   auth.classList.add("login-anim");
   renderAnimScene(layer,k);
+  /* galaxia inferior también bajo gato/luciérnagas del login */
+  if(k!=="galaxia")layer.insertAdjacentHTML("beforeend",galaxyBottomHTML());
 }
 function removeLoginBgAdmin(){const el=$("#login-bg-admin");if(el)el.remove()}
 function renderLoginBgAdmin(){
