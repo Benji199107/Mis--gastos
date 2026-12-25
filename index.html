@@ -162,13 +162,13 @@ body.ro .ra button,body.ro .acts .btn{opacity:.45}
 .greencard small{opacity:.9}
 .warn5{color:#dc2626;font-weight:800}
 #anim-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-#anim-bg i{position:absolute;border-radius:50%;opacity:.55;animation:fall linear infinite}
+#anim-bg i{position:absolute;border-radius:50%;opacity:.55}
 @keyframes fall{from{transform:translateY(-6vh) translateX(0)}to{transform:translateY(108vh) translateX(4vw)}}
 @keyframes rise{from{transform:translateY(108vh)}to{transform:translateY(-6vh)}}
 @keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.9}}
 @media (prefers-reduced-motion:reduce){#anim-bg i{animation:none}}
 /* temas animados con forma (24 dic 2026) */
-#anim-bg .anim-shape{position:absolute;background:none;border-radius:0;opacity:.75;will-change:transform,opacity}
+#anim-bg .anim-shape,.anim-scene .anim-shape{position:absolute;background:none;border-radius:0;opacity:.75;will-change:transform,opacity;animation-timing-function:linear;animation-iteration-count:infinite}
 #anim-bg .anim-shape svg{width:100%;height:100%;display:block}
 @keyframes leaf-fall{0%{transform:translate3d(0,-8vh,0) rotate(0)}25%{transform:translate3d(3vw,25vh,0) rotate(100deg)}50%{transform:translate3d(-2vw,55vh,0) rotate(190deg)}75%{transform:translate3d(3vw,82vh,0) rotate(280deg)}100%{transform:translate3d(0,110vh,0) rotate(360deg)}}
 @keyframes star-twinkle{0%,100%{opacity:.15;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(25deg)}}
@@ -193,6 +193,111 @@ body.ro .ra button,body.ro .acts .btn{opacity:.45}
 .yarn svg{width:100%;display:block}
 @keyframes yarn-roll{from{transform:translateX(-60px) rotate(0)}to{transform:translateX(105vw) rotate(720deg)}}
 @media (prefers-reduced-motion:reduce){#anim-bg i,#anim-bg .cat-walk,#anim-bg .yarn,#anim-bg .cat-legs,#anim-bg .cat-tail{animation:none!important}}
+
+/* ===== Temas animados detallados + fondo de inicio de sesión (24 dic 2026) =====
+   Galaxia / gato negro con blanco / luciérnagas con capas y profundidad.
+   La misma escena sirve adentro de la app (#anim-bg) y detrás de la
+   tarjeta de inicio de sesión (#login-bg-layer, solo admin la elige).
+   Solo transform/opacity; se detiene con prefers-reduced-motion. */
+.anim-scene{overflow:hidden;pointer-events:none}
+#login-bg-layer{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+#auth.login-anim{background:#070816}
+#auth .box{position:relative;z-index:2}
+#auth.login-anim .box{box-shadow:0 24px 60px rgba(0,0,0,.55),0 4px 18px rgba(0,0,0,.4)}
+.anim-scene i{position:absolute;display:block;background:none;border-radius:0;opacity:1}
+.anim-scene svg{display:block;width:100%;height:100%}
+/* --- Galaxia: nebulosas, vía láctea, estrellas en 3 profundidades,
+       destellos de 4 puntas, planeta con anillo y estrellas fugaces --- */
+.scene-galaxia{background:radial-gradient(120% 90% at 80% -10%,#312e81 0%,transparent 55%),radial-gradient(100% 80% at 8% 110%,#4a044e 0%,transparent 55%),linear-gradient(180deg,#05030f 0%,#12082e 42%,#1e1b4b 72%,#0b0620 100%)}
+.gx-nebula{position:absolute;border-radius:50%;filter:blur(30px);opacity:.55;will-change:transform,opacity;animation:gx-nebula 26s ease-in-out infinite alternate}
+.gx-nebula.n1{width:62vw;height:62vw;max-width:520px;max-height:520px;left:-14%;top:-16%;background:radial-gradient(circle,rgba(168,85,247,.75),rgba(168,85,247,0) 68%)}
+.gx-nebula.n2{width:54vw;height:54vw;max-width:460px;max-height:460px;right:-16%;top:22%;background:radial-gradient(circle,rgba(59,130,246,.7),rgba(59,130,246,0) 68%);animation-delay:-9s}
+.gx-nebula.n3{width:46vw;height:46vw;max-width:380px;max-height:380px;left:8%;bottom:-20%;background:radial-gradient(circle,rgba(236,72,153,.55),rgba(236,72,153,0) 68%);animation-delay:-17s}
+.gx-nebula.n4{width:34vw;height:34vw;max-width:280px;max-height:280px;right:16%;bottom:6%;background:radial-gradient(circle,rgba(45,212,191,.45),rgba(45,212,191,0) 68%);animation-delay:-5s}
+@keyframes gx-nebula{from{transform:translate3d(0,0,0) scale(1);opacity:.42}to{transform:translate3d(4vw,3vh,0) scale(1.14);opacity:.62}}
+.gx-band{position:absolute;left:-30%;top:16%;width:165%;height:34%;transform:rotate(-24deg);background:linear-gradient(180deg,transparent,rgba(255,255,255,.10) 38%,rgba(196,181,253,.20) 50%,rgba(255,255,255,.08) 62%,transparent);filter:blur(10px);animation:gx-band 34s ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes gx-band{from{transform:rotate(-24deg) translate3d(0,0,0);opacity:.75}to{transform:rotate(-24deg) translate3d(2vw,1.5vh,0);opacity:1}}
+.gx-star{position:absolute;border-radius:50%;background:#fff;will-change:transform,opacity;animation:gx-twinkle ease-in-out infinite alternate}
+.gx-star.d1{opacity:.45;animation-name:gx-twinkle-far}
+.gx-star.d2{opacity:.75;box-shadow:0 0 6px 1px rgba(255,255,255,.55)}
+.gx-star.d3{opacity:1;box-shadow:0 0 10px 2px rgba(255,255,255,.8),0 0 22px 6px rgba(167,139,250,.35)}
+@keyframes gx-twinkle{0%{transform:translate3d(0,0,0) scale(.65);opacity:.3}55%{opacity:1}100%{transform:translate3d(var(--drift,10px),-1.2vh,0) scale(1.2);opacity:.65}}
+@keyframes gx-twinkle-far{0%{transform:translate3d(0,0,0) scale(.8);opacity:.2}100%{transform:translate3d(calc(var(--drift,10px)*.4),-.6vh,0) scale(1.05);opacity:.6}}
+.gx-spark{position:absolute;will-change:transform,opacity;animation:gx-spark ease-in-out infinite alternate;filter:drop-shadow(0 0 7px rgba(255,255,255,.85))}
+@keyframes gx-spark{0%{transform:scale(.55) rotate(0deg);opacity:.25}50%{opacity:1}100%{transform:scale(1.18) rotate(38deg);opacity:.6}}
+.gx-planet{position:absolute;right:9%;top:9%;width:54px;height:54px;animation:gx-planet 9s ease-in-out infinite alternate;will-change:transform}
+@keyframes gx-planet{from{transform:translate3d(0,0,0) rotate(-4deg)}to{transform:translate3d(0,10px,0) rotate(3deg)}}
+.gx-shoot{position:absolute;width:130px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95));opacity:0;will-change:transform,opacity;animation:gx-shoot 13s linear infinite}
+.gx-shoot::after{content:"";position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px rgba(255,255,255,.8)}
+@keyframes gx-shoot{0%,70%{transform:translate3d(0,0,0) rotate(28deg);opacity:0}74%{opacity:1}84%{transform:translate3d(-44vw,24vh,0) rotate(28deg);opacity:0}100%{transform:translate3d(-44vw,24vh,0) rotate(28deg);opacity:0}}
+/* --- Luciérnagas: luna, pasto, cuerpos con alas y halo pulsante --- */
+.scene-luciernagas{background:radial-gradient(90% 60% at 85% -5%,rgba(253,230,138,.20),transparent 55%),linear-gradient(180deg,#04120c 0%,#0a2417 46%,#14532d 82%,#052e16 100%)}
+.ff-moon{position:absolute;right:10%;top:7%;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fffbe6,#fde68a 58%,#f59e0b);box-shadow:0 0 26px 8px rgba(253,230,138,.45),0 0 70px 26px rgba(253,230,138,.16)}
+.ff-star{position:absolute;border-radius:50%;background:#fff;opacity:.5;animation:gx-twinkle-far ease-in-out infinite alternate}
+.ff-grass{position:absolute;left:0;right:0;bottom:-4px;height:92px;opacity:.9}
+.ff{position:absolute;will-change:transform;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-direction:alternate}
+.ff::before{content:"";position:absolute;left:50%;top:58%;width:340%;height:340%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(253,224,71,.85) 0%,rgba(250,204,21,.38) 34%,rgba(250,204,21,0) 68%);animation:ff-halo 2.6s ease-in-out infinite alternate;will-change:transform,opacity}
+@keyframes ff-halo{from{transform:translate(-50%,-50%) scale(.72);opacity:.45}to{transform:translate(-50%,-50%) scale(1.18);opacity:1}}
+.ff svg{position:relative;filter:drop-shadow(0 0 6px rgba(253,224,71,.9))}
+.ff-wing{transform-box:fill-box;transform-origin:50% 90%}
+.ff-wing-l{animation:ff-flap-l .34s ease-in-out infinite alternate}
+.ff-wing-r{animation:ff-flap-r .34s ease-in-out infinite alternate}
+@keyframes ff-flap-l{from{transform:rotate(6deg)}to{transform:rotate(-24deg)}}
+@keyframes ff-flap-r{from{transform:rotate(-6deg)}to{transform:rotate(24deg)}}
+.ff-abdomen{animation:ff-glow 2.6s ease-in-out infinite alternate}
+@keyframes ff-glow{from{opacity:.45}to{opacity:1}}
+.ff-path-a{animation-name:ff-path-a}
+.ff-path-b{animation-name:ff-path-b}
+.ff-path-c{animation-name:ff-path-c}
+@keyframes ff-path-a{0%{transform:translate3d(0,0,0) rotate(-6deg)}30%{transform:translate3d(var(--drift,40px),-5vh,0) rotate(7deg)}62%{transform:translate3d(calc(var(--drift,40px)*1.6),1vh,0) rotate(-4deg)}100%{transform:translate3d(calc(var(--drift,40px)*.5),-7vh,0) rotate(9deg)}}
+@keyframes ff-path-b{0%{transform:translate3d(0,2vh,0) rotate(8deg)}35%{transform:translate3d(calc(var(--drift,40px)*-1),-4vh,0) rotate(-9deg)}70%{transform:translate3d(calc(var(--drift,40px)*-.4),4vh,0) rotate(5deg)}100%{transform:translate3d(calc(var(--drift,40px)*-1.5),-2vh,0) rotate(-7deg)}}
+@keyframes ff-path-c{0%{transform:translate3d(0,0,0) scale(.92) rotate(4deg)}25%{transform:translate3d(calc(var(--drift,40px)*.7),4vh,0) scale(1.05) rotate(-8deg)}55%{transform:translate3d(calc(var(--drift,40px)*-.7),-3vh,0) scale(.98) rotate(10deg)}100%{transform:translate3d(calc(var(--drift,40px)*.3),-6vh,0) scale(1.1) rotate(-5deg)}}
+/* --- Gato negro con blanco: paseo con patas en pares diagonales,
+       cola, orejas, parpadeo, sombra, huellitas y ovillo rodando --- */
+.scene-gatos{background:radial-gradient(80% 55% at 88% 0%,rgba(251,191,36,.5),transparent 55%),linear-gradient(180deg,#fff8ee 0%,#fdebd7 52%,#f6d7b8 100%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .scene-gatos{background:radial-gradient(80% 55% at 88% 0%,rgba(251,191,36,.28),transparent 55%),linear-gradient(180deg,#241611 0%,#33200f 55%,#402914 100%)}}
+:root[data-theme="dark"] .scene-gatos{background:radial-gradient(80% 55% at 88% 0%,rgba(251,191,36,.28),transparent 55%),linear-gradient(180deg,#241611 0%,#33200f 55%,#402914 100%)}
+.cat-bokeh{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 68%);opacity:.5;animation:gx-nebula 18s ease-in-out infinite alternate}
+.cat-floor{position:absolute;left:0;right:0;bottom:0;height:13%;background:linear-gradient(180deg,transparent,rgba(146,64,14,.20));border-top:2px dashed rgba(146,64,14,.22)}
+.anim-scene .cat-walk{position:absolute;bottom:3%;left:4%;width:min(48vw,196px);will-change:transform;animation:cat-cross2 30s linear infinite;animation-delay:-6s}
+.anim-scene .cat-walk.far{bottom:15%;left:auto;right:4%;width:min(33vw,128px);opacity:.82;animation:cat-cross2-rev 42s linear infinite;animation-delay:-21s}
+.anim-scene .cat-walk svg{filter:drop-shadow(0 10px 8px rgba(90,45,0,.30))}
+@keyframes cat-cross2{from{transform:translate3d(-58vw,0,0)}to{transform:translate3d(112vw,0,0)}}
+@keyframes cat-cross2-rev{from{transform:translate3d(58vw,0,0)}to{transform:translate3d(-112vw,0,0)}}
+.cat-body-g{transform-box:fill-box;transform-origin:50% 62%;animation:cat-bob2 .86s ease-in-out infinite}
+@keyframes cat-bob2{0%,100%{transform:translateY(0) rotate(-.7deg)}50%{transform:translateY(-3.5px) rotate(.7deg)}}
+.cat-head-g{transform-box:fill-box;transform-origin:18% 78%;animation:cat-head2 .86s ease-in-out infinite}
+@keyframes cat-head2{0%,100%{transform:rotate(1.6deg) translateY(0)}50%{transform:rotate(-1.6deg) translateY(-1.5px)}}
+.cat-leg-g{transform-box:fill-box;transform-origin:50% 6%;animation:cat-leg2 .86s ease-in-out infinite}
+.cat-leg-g.b{animation-delay:-.43s}
+@keyframes cat-leg2{0%,100%{transform:rotate(25deg) translateY(0)}50%{transform:rotate(-25deg) translateY(-2px)}}
+.cat-tail-g{transform-box:fill-box;transform-origin:96% 96%;animation:cat-tail2 1.7s ease-in-out infinite alternate}
+@keyframes cat-tail2{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
+.cat-ear-g{transform-box:fill-box;transform-origin:50% 100%;animation:cat-ear2 5.4s ease-in-out infinite}
+.cat-ear-g.late{animation-delay:-2.7s}
+@keyframes cat-ear2{0%,88%,100%{transform:rotate(0)}92%{transform:rotate(-14deg)}96%{transform:rotate(8deg)}}
+.cat-eye-g{transform-box:fill-box;transform-origin:50% 50%;animation:cat-blink2 4.8s ease-in-out infinite}
+@keyframes cat-blink2{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.cat-shadow-g{transform-box:fill-box;transform-origin:50% 50%;animation:cat-shadow2 .86s ease-in-out infinite}
+@keyframes cat-shadow2{0%,100%{transform:scaleX(1);opacity:.20}50%{transform:scaleX(.88);opacity:.13}}
+.anim-scene .paw2{position:absolute;width:24px;height:24px;opacity:0;animation:paw-stamp2 7.5s ease-in-out infinite;will-change:transform,opacity}
+@keyframes paw-stamp2{0%{opacity:0;transform:rotate(var(--rot,76deg)) translateY(-9px) scale(.55)}10%{opacity:.55;transform:rotate(var(--rot,76deg)) translateY(2px) scale(1.16)}18%,64%{opacity:.46;transform:rotate(var(--rot,76deg)) translateY(0) scale(1)}90%,100%{opacity:0;transform:rotate(var(--rot,76deg)) translateY(3px) scale(.94)}}
+.anim-scene .yarn2{position:absolute;bottom:2.2%;left:0;width:46px;height:46px;will-change:transform;animation:yarn-roll2 19s linear infinite;animation-delay:-4s}
+@keyframes yarn-roll2{from{transform:translate3d(-70px,0,0) rotate(0)}50%{transform:translate3d(52vw,-9px,0) rotate(560deg)}to{transform:translate3d(108vw,0,0) rotate(1120deg)}}
+/* selector del fondo de login: solo existe en el DOM para el admin */
+#login-bg-admin{border:1px dashed var(--bd);border-radius:12px;padding:12px;margin:12px 0}
+#login-bg-admin h3{margin:0 0 4px;font-size:14px}
+#login-bg-admin .sw{gap:6px;flex-wrap:wrap}
+#login-bg-admin button.on{outline:3px solid var(--pr);outline-offset:1px;font-weight:800}
+@media (prefers-reduced-motion:reduce){
+ .anim-scene *,.anim-scene *::before{animation:none!important}
+ .gx-shoot{display:none}
+ .gx-star,.gx-spark,.ff-star{opacity:.85}
+ .anim-scene .cat-walk,.anim-scene .cat-walk.far,.anim-scene .yarn2{transform:none}
+ .anim-scene .yarn2{left:72%}
+ .anim-scene .paw2{opacity:.4}
+ .ff::before{opacity:.7}
+}
 
 /* ---------- diciembre: Inicio / Reportes ordenables ---------- */
 #tab-ini:not([hidden]),#tab-rep:not([hidden]){display:flex;flex-direction:column}
@@ -756,6 +861,7 @@ async function enterApp(sess){
     fillSelects();render();setStatus();renderCuenta();renderSwitcher();
     if(typeof onEnterApp2026==="function")onEnterApp2026();
     if(profile.role==="admin")renderAdmin();
+    else{const ac=$("#adm-card");if(ac)ac.hidden=true;if(typeof removeLoginBgAdmin==="function")removeLoginBgAdmin()}
     autoBk();
     if(empty&&!opts.onboarded){
       /* cuenta nueva: Reportes simple, solo lo esencial visible */
@@ -776,7 +882,7 @@ async function enterApp(sess){
   }
 }
 async function init(){
-  loadF();applyAnim();
+  loadF();applyAnim();if(typeof applyLoginBg==="function")applyLoginBg();
   $("#au-go").onclick=authGo;
   $("#au-mode").onclick=()=>setAuthMode(authMode==="register"?"login":"register");
   $("#au-forgot").onclick=()=>setAuthMode("forgot");
@@ -788,7 +894,7 @@ async function init(){
   sb.auth.onAuthStateChange((ev,sess)=>{
     if(ev==="PASSWORD_RECOVERY"){session=sess;$("#auth").hidden=false;setAuthMode("newpw");return}
     if(ev==="SIGNED_IN"&&sess&&!session){if(typeof gateSession2026==="function")gateSession2026(sess);else enterApp(sess)}
-    if(ev==="SIGNED_OUT"){session=null;profile=null;cloudLoaded=false;cloudHadData=false;allowEmptySave=false;loadFailed=false;$("#auth").hidden=false;setAuthMode("login")}
+    if(ev==="SIGNED_OUT"){session=null;profile=null;if(typeof removeLoginBgAdmin==="function")removeLoginBgAdmin();if(typeof applyLoginBg==="function")applyLoginBg();cloudLoaded=false;cloudHadData=false;allowEmptySave=false;loadFailed=false;$("#auth").hidden=false;setAuthMode("login")}
   });
   const{data}=await sb.auth.getSession();
   if(recovery&&data.session){session=data.session;setAuthMode("newpw");return}
@@ -1745,8 +1851,9 @@ async function admSetPlan(id,patch,okMsg){
 }
 const admAddMonths=(base,meses)=>{const d=new Date(base);d.setMonth(d.getMonth()+meses);d.setHours(23,59,59,999);return d.toISOString()};
 async function renderAdmin(){
-  const card=$("#adm-card");if(!card||!profile||profile.role!=="admin")return;
-  card.hidden=false;
+  const card=$("#adm-card");
+  if(!card||!profile||profile.role!=="admin"){if(card)card.hidden=true;removeLoginBgAdmin();return}
+  card.hidden=false;renderLoginBgAdmin();
   const{data,error}=await sb.from("profiles").select("*").order("created_at",{ascending:true});
   if(error){$("#adm-l").innerHTML='<tr><td colspan="6">No se pudo cargar la lista. <button class="linkb" onclick="renderAdmin()">Reintentar</button></td></tr>';return}
   const u=data||[];admUsers=u;
@@ -1881,35 +1988,153 @@ function renderWeb(){
   }
   renderDec();
 }
-/* fondos animados */
-const ANIMS=[["","Sin animación"],["bosque","🌲 Bosque"],["galaxia","🌌 Galaxia"],["oceano","🌊 Océano"],["luciernagas","✨ Luciérnagas"],["gatos","🐱 Gatos y huellitas"]];
+/* fondos animados detallados (24 dic 2026): galaxia con nebulosas y
+   estrellas en capas, gato negro con blanco caminando y luciérnagas con
+   cuerpo, alas y halo. La misma escena se usa adentro de la app y,
+   solo si el administrador la elige, detrás del inicio de sesión. */
+const ANIMS=[["","Sin animación"],["bosque","🌲 Bosque"],["galaxia","🌌 Galaxia"],["oceano","🌊 Océano"],["luciernagas","✨ Luciérnagas"],["gatos","🐱 Gato negro con blanco"]];
 const ANIM_SVG={
  bosque:c=>`<svg viewBox="0 0 24 24"><path d="M20 4C10 4 4 10 4 20c10 0 16-6 16-16z" fill="${c}"/><path d="M4 20C8 14 13 9 20 4" stroke="rgba(0,0,0,.35)" fill="none" stroke-width="1.4"/></svg>`,
- galaxia:c=>`<svg viewBox="0 0 24 24"><path d="M12 1l2.4 8.6L23 12l-8.6 2.4L12 23l-2.4-8.6L1 12l8.6-2.4z" fill="${c}"/></svg>`,
  oceano:c=>`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="${c}" stroke-width="2"/><circle cx="8.5" cy="8.5" r="2.6" fill="${c}" opacity=".8"/></svg>`,
- luciernagas:c=>`<svg viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="4" ry="6" fill="${c}"/><ellipse cx="6" cy="8" rx="5" ry="2.4" fill="#fff" opacity=".55" transform="rotate(-30 6 8)"/><ellipse cx="18" cy="8" rx="5" ry="2.4" fill="#fff" opacity=".55" transform="rotate(30 18 8)"/></svg>`,
  pata:c=>`<svg viewBox="0 0 24 24"><g fill="${c}"><ellipse cx="12" cy="16" rx="5" ry="4"/><ellipse cx="5" cy="10" rx="2" ry="2.8"/><ellipse cx="9.5" cy="7" rx="2" ry="3"/><ellipse cx="14.5" cy="7" rx="2" ry="3"/><ellipse cx="19" cy="10" rx="2" ry="2.8"/></g></svg>`};
-const CAT_SVG=flip=>`<svg viewBox="0 0 120 70" class="cat-svg${flip?" flip":""}"><g class="cat-tail"><path d="M18 42q-14-4-12-20" stroke="#111" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M7 24q0-3 2-5" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round"/></g><ellipse cx="58" cy="42" rx="34" ry="17" fill="#111"/><ellipse cx="62" cy="50" rx="24" ry="9" fill="#fff"/><g class="cat-legs"><rect x="34" y="52" width="8" height="15" rx="4" fill="#111"/><rect x="48" y="52" width="8" height="15" rx="4" fill="#fff"/><rect x="72" y="52" width="8" height="15" rx="4" fill="#111"/><rect x="86" y="52" width="8" height="15" rx="4" fill="#fff"/></g><circle cx="96" cy="30" r="16" fill="#111"/><path d="M84 20l-3-11 11 6zM106 18l5-10 4 12z" fill="#111"/><ellipse cx="101" cy="36" rx="9" ry="7" fill="#fff"/><circle cx="92" cy="28" r="2.4" fill="#fff"/><circle cx="104" cy="28" r="2.4" fill="#fff"/><circle cx="92" cy="28" r="1.1" fill="#111"/><circle cx="104" cy="28" r="1.1" fill="#111"/><path d="M99 34h3l-1.5 2z" fill="#f472b6"/><path d="M86 36H74M87 40l-11 3M110 36h8" stroke="#fff" stroke-width="1.3"/></svg>`;
+/* pseudo-aleatorio estable: la escena no "salta" entre renders */
+const prand=s=>{const x=Math.sin(s*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const SPARK_SVG=c=>`<svg viewBox="0 0 100 100"><path d="M50 2l8.5 39.5L98 50l-39.5 8.5L50 98l-8.5-39.5L2 50l39.5-8.5z" fill="${c}"/><circle cx="50" cy="50" r="7" fill="#fff7d6"/></svg>`;
+function galaxyHTML(){
+  const cols=["#ffffff","#c4b5fd","#93c5fd","#fde68a","#fbcfe8"];
+  let s='<span class="gx-band"></span><span class="gx-nebula n1"></span><span class="gx-nebula n2"></span><span class="gx-nebula n3"></span><span class="gx-nebula n4"></span>';
+  s+=Array.from({length:66},(_,i)=>{
+    const d=i%3+1,r1=prand(i*3+1),r2=prand(i*3+2),r3=prand(i*3+3);
+    const sz=d===1?2+r2*1.6:d===2?2.6+r2*2.2:3.6+r2*3;
+    return `<i class="gx-star d${d}" style="left:${(r1*99).toFixed(1)}%;top:${(prand(i*5+7)*97).toFixed(1)}%;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;background:${cols[i%cols.length]};animation-duration:${(2.6+r3*4.5).toFixed(1)}s;animation-delay:${(-r2*7).toFixed(1)}s;--drift:${((r3-.5)*34).toFixed(0)}px"></i>`;
+  }).join("");
+  s+=Array.from({length:12},(_,i)=>{
+    const sz=11+prand(i*7+3)*17;
+    return `<i class="gx-spark" style="left:${(prand(i*11+2)*94).toFixed(1)}%;top:${(prand(i*13+5)*90).toFixed(1)}%;width:${sz.toFixed(0)}px;height:${sz.toFixed(0)}px;animation-duration:${(3+prand(i*3+9)*4).toFixed(1)}s;animation-delay:${(-prand(i*5+1)*6).toFixed(1)}s">${SPARK_SVG(cols[i%cols.length])}</i>`;
+  }).join("");
+  s+='<span class="gx-planet"><svg viewBox="0 0 100 100"><defs><radialGradient id="gxp" cx="35%" cy="32%"><stop offset="0%" stop-color="#ddd6fe"/><stop offset="55%" stop-color="#8b5cf6"/><stop offset="100%" stop-color="#4c1d95"/></radialGradient></defs><circle cx="50" cy="50" r="24" fill="url(#gxp)"/><path d="M31 42q19-9 38 0M29 56q21 10 42 0" stroke="rgba(255,255,255,.35)" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="54" rx="45" ry="12" fill="none" stroke="rgba(253,230,138,.85)" stroke-width="5" transform="rotate(-14 50 54)"/></svg></span>';
+  s+='<span class="gx-shoot" style="left:88%;top:6%"></span><span class="gx-shoot" style="left:70%;top:-2%;animation-delay:6.5s;animation-duration:17s"></span>';
+  return s;
+}
+const FF_SVG=`<svg viewBox="0 0 60 60"><g class="ff-wing ff-wing-l"><ellipse cx="17" cy="20" rx="15" ry="6.5" fill="rgba(255,255,255,.62)" transform="rotate(-32 17 20)"/></g><g class="ff-wing ff-wing-r"><ellipse cx="43" cy="20" rx="15" ry="6.5" fill="rgba(255,255,255,.62)" transform="rotate(32 43 20)"/></g><path d="M26 12q-6-8-13-9M34 12q6-8 13-9" stroke="#3f2d16" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="13" cy="3" r="2.4" fill="#facc15"/><circle cx="47" cy="3" r="2.4" fill="#facc15"/><path d="M24 34l-9 8M36 34l9 8M23 42l-8 10M37 42l8 10" stroke="#3f2d16" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="30" cy="30" rx="9" ry="13" fill="#4a3418"/><ellipse class="ff-abdomen" cx="30" cy="40" rx="7.5" ry="10" fill="#fde047"/><path d="M24 36h12M23.5 42h13" stroke="rgba(146,64,14,.55)" stroke-width="2"/><circle cx="30" cy="15" r="7" fill="#2b1d0c"/><circle cx="27.5" cy="13.5" r="1.8" fill="#fde68a"/><circle cx="32.5" cy="13.5" r="1.8" fill="#fde68a"/></svg>`;
+function fireflyHTML(){
+  let s='<span class="ff-moon"></span>';
+  s+=Array.from({length:26},(_,i)=>{
+    const sz=1.6+prand(i*3+4)*2.2;
+    return `<i class="ff-star" style="left:${(prand(i*7+1)*99).toFixed(1)}%;top:${(prand(i*11+3)*62).toFixed(1)}%;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;animation-duration:${(3+prand(i*5+2)*4).toFixed(1)}s;animation-delay:${(-prand(i*13+6)*6).toFixed(1)}s;--drift:8px"></i>`;
+  }).join("");
+  s+=Array.from({length:22},(_,i)=>{
+    const sz=17+prand(i*7+8)*17,path="abc"[i%3];
+    return `<i class="ff ff-path-${path}" style="left:${(3+prand(i*17+2)*90).toFixed(1)}%;top:${(8+prand(i*19+4)*76).toFixed(1)}%;width:${sz.toFixed(0)}px;height:${sz.toFixed(0)}px;animation-duration:${(7+prand(i*23+1)*8).toFixed(1)}s;animation-delay:${(-prand(i*29+3)*14).toFixed(1)}s;--drift:${((prand(i*31+5)-.35)*130).toFixed(0)}px">${FF_SVG}</i>`;
+  }).join("");
+  s+='<span class="ff-grass"><svg viewBox="0 0 400 92" preserveAspectRatio="none"><path d="M0 92V58q28-16 58-6t62-2 64-4 62 2 64-4 60 4 30-2v46z" fill="#03170d"/><g stroke="#052e16" stroke-width="5" stroke-linecap="round" fill="none"><path d="M24 92q-4-34 6-52M52 92q2-30 14-44M96 92q-6-36 4-56M140 92q4-32 16-46M188 92q-4-34 8-52M236 92q2-30 14-44M284 92q-6-36 4-56M330 92q4-32 16-46M372 92q-4-30 6-48"/></g><g stroke="#14532d" stroke-width="3.4" stroke-linecap="round" fill="none"><path d="M38 92q0-26 10-40M118 92q2-28 12-42M212 92q0-26 10-40M306 92q2-28 12-42"/></g></svg></span>';
+  return s;
+}
+/* Gato negro con blanco (tuxedo): lomo/cabeza/cola negros; pecho, panza,
+   hocico, patitas y punta de la cola blancos; orejas rosas por dentro,
+   ojo ámbar que parpadea, bigotes y sombra que pulsa al caminar. */
+const CAT_SVG=flip=>`<svg viewBox="0 0 190 132" class="${flip?"flip":""}">
+<ellipse class="cat-shadow-g" cx="96" cy="122" rx="58" ry="8" fill="#3b1d05"/>
+<g class="cat-tail-g"><path d="M46 66C20 64 10 42 17 18" fill="none" stroke="#151515" stroke-width="11" stroke-linecap="round"/><path d="M17 25c0-3.4.4-6 1.4-8.4" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/></g>
+<g opacity=".78">
+ <g transform="translate(62 74)"><g class="cat-leg-g b"><path d="M-7 0h14l3 34q0 7-7 7h-11q-7 0-6-7z" fill="#151515"/><path d="M-13 34h21l1 7q0 7-7 7h-11q-7 0-6-7z" fill="#fff"/></g></g>
+ <g transform="translate(130 74)"><g class="cat-leg-g"><path d="M-7 0h14l3 34q0 7-7 7h-11q-7 0-6-7z" fill="#151515"/><path d="M-13 34h21l1 7q0 7-7 7h-11q-7 0-6-7z" fill="#fff"/></g></g>
+</g>
+<g class="cat-body-g">
+ <ellipse cx="94" cy="60" rx="53" ry="28" fill="#151515"/>
+ <path d="M52 44q20-13 46-12" stroke="rgba(255,255,255,.20)" stroke-width="7" fill="none" stroke-linecap="round"/>
+ <ellipse cx="92" cy="77" rx="38" ry="14" fill="#fff"/>
+ <ellipse cx="128" cy="69" rx="17" ry="15" fill="#fff"/>
+ <g class="cat-head-g">
+  <polygon class="cat-ear-g" points="134,30 128,6 148,19" fill="#151515"/>
+  <polygon class="cat-ear-g late" points="156,24 165,3 172,24" fill="#151515"/>
+  <circle cx="150" cy="40" r="22" fill="#151515"/>
+  <polygon points="136,24 132,12 144,19" fill="#f9a8d4"/>
+  <polygon points="160,19 165,9 168,20" fill="#f9a8d4"/>
+  <ellipse cx="163" cy="50" rx="12" ry="9.5" fill="#fff"/>
+  <path d="M158 55q5 4 10 0" stroke="#9d174d" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <polygon points="169,44 176,47.5 169,51" fill="#db2777"/>
+  <g class="cat-eye-g"><ellipse cx="156" cy="37" rx="3.4" ry="4.6" fill="#facc15"/><ellipse cx="156" cy="37" rx="1.3" ry="3.4" fill="#151515"/><circle cx="157.2" cy="35" r="1" fill="#fff"/></g>
+  <g stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".85"><path d="M166 47l16-4"/><path d="M166 52l15 2"/><path d="M140 48l-14-2"/></g>
+ </g>
+</g>
+<g transform="translate(48 76)"><g class="cat-leg-g"><path d="M-7 0h14l3 34q0 7-7 7h-11q-7 0-6-7z" fill="#151515"/><path d="M-13 34h21l1 7q0 7-7 7h-11q-7 0-6-7z" fill="#fff"/></g></g>
+<g transform="translate(142 76)"><g class="cat-leg-g b"><path d="M-7 0h14l3 34q0 7-7 7h-11q-7 0-6-7z" fill="#151515"/><path d="M-13 34h21l1 7q0 7-7 7h-11q-7 0-6-7z" fill="#fff"/></g></g>
+</svg>`;
+const YARN_SVG=`<svg viewBox="0 0 100 100"><circle cx="44" cy="48" r="31" fill="#db2777"/><g fill="none" stroke="#fbcfe8" stroke-width="4.4" stroke-linecap="round"><path d="M17 36q27 16 55 2"/><path d="M15 56q29 14 58-4"/><path d="M29 21q11 27 1 55"/><path d="M59 21q-8 27 4 54"/><path d="M22 70q22-20 46-24"/></g><path d="M71 70q14 10 24 6" fill="none" stroke="#db2777" stroke-width="4.4" stroke-linecap="round"/></svg>`;
+function catHTML(){
+  let s=Array.from({length:5},(_,i)=>{
+    const sz=60+prand(i*7+2)*110;
+    return `<span class="cat-bokeh" style="left:${(prand(i*13+1)*88).toFixed(0)}%;top:${(prand(i*17+3)*46).toFixed(0)}%;width:${sz.toFixed(0)}px;height:${sz.toFixed(0)}px;animation-delay:${(-i*3.4).toFixed(1)}s"></span>`;
+  }).join("");
+  s+='<span class="cat-floor"></span>';
+  s+=Array.from({length:9},(_,i)=>`<i class="paw2" style="left:${5+i*10.5}%;bottom:${3.5+(i%2)*3.4}%;animation-delay:${(i*.8).toFixed(1)}s;--rot:${72+(i%2)*14}deg">${ANIM_SVG.pata(i%2?"rgba(21,21,21,.75)":"rgba(255,255,255,.9)")}</i>`).join("");
+  s+=`<span class="yarn2">${YARN_SVG}</span>`;
+  s+=`<div class="cat-walk far"><span class="anim-cat-flip" style="display:block;transform:scaleX(-1)">${CAT_SVG(true)}</span></div>`;
+  s+=`<div class="cat-walk">${CAT_SVG(false)}</div>`;
+  return s;
+}
+function renderAnimScene(el,k){
+  if(!el)return;
+  el.className="anim-scene scene-"+k;
+  if(k==="galaxia"){el.innerHTML=galaxyHTML();return}
+  if(k==="luciernagas"){el.innerHTML=fireflyHTML();return}
+  if(k==="gatos"){el.innerHTML=catHTML();return}
+  const conf={bosque:{c:["#22c55e","#84cc16","#eab308","#16a34a"],a:"leaf-fall",n:24,s:[16,30]},
+    oceano:{c:["#7dd3fc","#bae6fd","#38bdf8","#e0f2fe"],a:"bubble-rise",n:28,s:[12,34]}}[k];
+  if(!conf){el.innerHTML="";return}
+  el.innerHTML=Array.from({length:conf.n},(_,i)=>{
+    const sz=conf.s[0]+prand(i*3+2)*(conf.s[1]-conf.s[0]);
+    return `<i class="anim-shape" style="left:${(prand(i*7+1)*98).toFixed(1)}%;top:0;width:${sz.toFixed(0)}px;height:${sz.toFixed(0)}px;animation-name:${conf.a};animation-duration:${(7+prand(i*11+3)*9).toFixed(1)}s;animation-delay:${(-prand(i*13+5)*12).toFixed(1)}s">${ANIM_SVG[k](conf.c[i%conf.c.length])}</i>`;
+  }).join("");
+}
 function applyAnim(){
   const k=localStorage.getItem("gastos-anim")||"",el=$("#anim-bg");if(!el)return;
   document.querySelectorAll("[data-anim]").forEach(b=>b.classList.toggle("on",b.dataset.anim===k));
   if(!k){el.hidden=true;el.innerHTML="";el.className="";return}
-  el.hidden=false;el.className="anim-"+k;
-  if(k==="gatos"){
-    el.innerHTML=`<div class="cat-walk cw1">${CAT_SVG(false)}</div><div class="cat-walk cw2">${CAT_SVG(true)}</div>`+
-      Array.from({length:10},(_,i)=>`<i class="paw" style="left:${6+i*9}%;bottom:${4+(i%2)*3}%;animation-delay:${i*.55}s">${ANIM_SVG.pata(i%2?"#111":"#fff")}</i>`).join("")+
-      `<div class="yarn"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" fill="#db2777"/><path d="M6 16q14 8 28 0M8 26q12-10 24-2M14 6q8 14 4 28M26 6q-6 14-2 28" stroke="#fbcfe8" fill="none" stroke-width="2"/></svg></div>`;
-    return;
+  el.hidden=false;renderAnimScene(el,k);
+}
+/* ---------- fondo de la pantalla de inicio de sesión: SOLO admin ----------
+   El selector NO existe en el HTML: se crea únicamente después de
+   confirmar profile.role==="admin" y se elimina si la sesión no es de
+   administrador. Los clientes nunca lo ven. La elección se guarda en
+   este dispositivo (el login se muestra antes de saber quién entra) y
+   se aplica detrás de la tarjeta de correo/contraseña/huella. */
+const LOGIN_BGS=[["galaxia","🌌 Galaxia"],["gatos","🐱 Gato negro con blanco"],["luciernagas","✨ Luciérnagas"],["","🚫 Ninguno"]];
+const loginBgChoice=()=>{try{const v=localStorage.getItem("gastos-login-bg-v1")||"";return LOGIN_BGS.some(([k])=>k===v)?v:""}catch(e){return""}};
+function applyLoginBg(){
+  const auth=$("#auth");if(!auth)return;
+  const k=loginBgChoice();let layer=$("#login-bg-layer");
+  if(!k){if(layer)layer.remove();auth.classList.remove("login-anim");return}
+  if(!layer){layer=document.createElement("div");layer.id="login-bg-layer";layer.setAttribute("aria-hidden","true");auth.prepend(layer)}
+  auth.classList.add("login-anim");
+  renderAnimScene(layer,k);
+}
+function removeLoginBgAdmin(){const el=$("#login-bg-admin");if(el)el.remove()}
+function renderLoginBgAdmin(){
+  /* compuerta estricta: sin rol admin no hay selector, ni oculto */
+  if(!profile||profile.role!=="admin"){removeLoginBgAdmin();return}
+  const card=$("#adm-card");if(!card)return;
+  let box=$("#login-bg-admin");
+  if(!box){
+    box=document.createElement("div");box.id="login-bg-admin";
+    box.innerHTML='<h3>🖼️ Fondo de pantalla de inicio de sesión (solo admin)</h3>'+
+      '<p class="st">Este fondo se ve detrás de la tarjeta al entrar (correo, contraseña y huella/rostro) en este dispositivo. No cambia el tema de adentro de la app y los clientes no ven esta opción.</p>'+
+      '<div class="sw">'+LOGIN_BGS.map(([k,n])=>`<button type="button" class="btn sec sm" data-login-bg="${k}" style="width:auto;height:auto;border-radius:999px">${n}</button>`).join("")+"</div>";
+    const note=card.querySelector(".st");
+    if(note)card.insertBefore(box,note);else card.appendChild(box);
+    box.querySelectorAll("[data-login-bg]").forEach(b=>b.onclick=()=>{
+      if(!profile||profile.role!=="admin"){removeLoginBgAdmin();return}
+      try{if(b.dataset.loginBg)localStorage.setItem("gastos-login-bg-v1",b.dataset.loginBg);else localStorage.removeItem("gastos-login-bg-v1")}catch(e){}
+      applyLoginBg();renderLoginBgAdmin();
+      toast("Fondo de inicio de sesión guardado ✓ Se verá al cerrar sesión.");
+    });
   }
-  const conf={bosque:{c:["#22c55e","#84cc16","#eab308","#16a34a"],a:"leaf-fall",n:24,s:[16,30]},
-    galaxia:{c:["#fff","#c4b5fd","#93c5fd","#fde68a"],a:"star-twinkle",n:46,s:[8,20]},
-    oceano:{c:["#7dd3fc","#bae6fd","#38bdf8","#e0f2fe"],a:"bubble-rise",n:28,s:[12,34]},
-    luciernagas:{c:["#fde68a","#facc15","#fef08a"],a:"firefly",n:30,s:[12,20]}}[k];
-  if(!conf){el.hidden=true;return}
-  el.innerHTML=Array.from({length:conf.n},(_,i)=>{
-    const s=conf.s[0]+Math.random()*(conf.s[1]-conf.s[0]);
-    return `<i class="anim-shape" style="left:${Math.random()*98}%;top:${conf.a==="star-twinkle"||conf.a==="firefly"?Math.random()*96:0}%;width:${s}px;height:${s}px;animation-name:${conf.a};animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*12}s">${ANIM_SVG[k](conf.c[i%conf.c.length])}</i>`;
-  }).join("");
+  const cur=loginBgChoice();
+  box.querySelectorAll("[data-login-bg]").forEach(b=>{
+    b.classList.toggle("on",b.dataset.loginBg===cur);
+    b.setAttribute("aria-pressed",b.dataset.loginBg===cur?"true":"false");
+  });
 }
 /* enlaces de la versión web */
 function bindWeb(){
@@ -7620,6 +7845,62 @@ const MG_I18N={
 "剩余：",
 "残り：",
 "Rest:"
+],
+"🖼️ Fondo de pantalla de inicio de sesión (solo admin)": [
+"🖼️ Sign-in screen background (admin only)",
+"🖼️ Fond de l'écran de connexion (admin uniquement)",
+"🖼️ Fundo da tela de login (somente admin)",
+"🖼️ 登录界面背景（仅管理员）",
+"🖼️ ログイン画面の背景（管理者のみ）",
+"🖼️ Hintergrund des Anmeldebildschirms (nur Admin)"
+],
+"Este fondo se ve detrás de la tarjeta al entrar (correo, contraseña y huella/rostro) en este dispositivo. No cambia el tema de adentro de la app y los clientes no ven esta opción.": [
+"This background shows behind the sign-in card (email, password and fingerprint/face) on this device. It doesn't change the theme inside the app, and clients never see this option.",
+"Ce fond s'affiche derrière la carte de connexion (e-mail, mot de passe et empreinte/visage) sur cet appareil. Il ne change pas le thème dans l'application et les clients ne voient jamais cette option.",
+"Este fundo aparece atrás do cartão de login (e-mail, senha e impressão digital/rosto) neste dispositivo. Não muda o tema dentro do app e os clientes nunca veem esta opção.",
+"此背景显示在此设备登录卡片（邮箱、密码和指纹/面容）后方。它不会改变应用内的主题，客户也永远看不到此选项。",
+"この背景は、この端末のログインカード（メール、パスワード、指紋/顔認証）の後ろに表示されます。アプリ内のテーマは変わらず、クライアントにはこのオプションは表示されません。",
+"Dieser Hintergrund erscheint auf diesem Gerät hinter der Anmeldekarte (E-Mail, Passwort und Fingerabdruck/Gesicht). Er ändert das Theme in der App nicht, und Kunden sehen diese Option nie."
+],
+"🐱 Gato negro con blanco": [
+"🐱 Black-and-white cat",
+"🐱 Chat noir et blanc",
+"🐱 Gato preto e branco",
+"🐱 黑白猫",
+"🐱 黒白の猫",
+"🐱 Schwarz-weiße Katze"
+],
+"✨ Luciérnagas": [
+"✨ Fireflies",
+"✨ Lucioles",
+"✨ Vaga-lumes",
+"✨ 萤火虫",
+"✨ 蛍",
+"✨ Glühwürmchen"
+],
+"🌌 Galaxia": [
+"🌌 Galaxy",
+"🌌 Galaxie",
+"🌌 Galáxia",
+"🌌 星系",
+"🌌 銀河",
+"🌌 Galaxie"
+],
+"🚫 Ninguno": [
+"🚫 None",
+"🚫 Aucun",
+"🚫 Nenhum",
+"🚫 无",
+"🚫 なし",
+"🚫 Keiner"
+],
+"Fondo de inicio de sesión guardado ✓ Se verá al cerrar sesión.": [
+"Sign-in background saved ✓ You'll see it when you log out.",
+"Fond de connexion enregistré ✓ Vous le verrez en vous déconnectant.",
+"Fundo de login salvo ✓ Você o verá ao sair.",
+"登录背景已保存 ✓ 退出登录后即可看到。",
+"ログイン背景を保存しました ✓ ログアウト時に表示されます。",
+"Anmelde-Hintergrund gespeichert ✓ Du siehst ihn beim Abmelden."
 ]
 };
 
