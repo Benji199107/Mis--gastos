@@ -341,7 +341,8 @@ details.ordcard>summary h2{display:inline}
 .fondox2{background:rgba(14,165,233,.12);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:10px;text-align:center}
 #float-filtros{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.25);align-items:center}
 #float-filtros[hidden]{display:none}
-#float-filtros select{width:auto;padding:7px 9px;border-radius:999px;font-weight:700}
+#float-filtros{max-width:calc(100vw - 24px);box-sizing:border-box}
+#float-filtros select{width:auto;min-height:44px;padding:7px 9px;border-radius:999px;font-weight:700}
 #float-filtros label{font-size:12px;color:var(--mut);font-weight:700}
 #bm-expand{float:right}
 #bm-full{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:hidden}
@@ -426,7 +427,7 @@ li.r.rec{display:block;padding:10px 0}
 .langrow{display:flex;gap:6px;flex-wrap:wrap}
 .langrow .btn{flex:1 1 30%;min-width:0}
 /* teléfono: nada se sale del ancho */
-html,body{max-width:100%;overflow-x:hidden}
+html,body{max-width:100%;overflow-x:clip}
 .w{max-width:100%;box-sizing:border-box}
 .card,.k>div{min-width:0;overflow-wrap:break-word}
 img,svg{max-width:100%}
@@ -2284,6 +2285,9 @@ function initDec(){
    <div class="g"><div class="f"><label for="ff-y">Año</label><select id="ff-y"></select></div>
    <div class="f"><label for="ff-m">Mes</label><select id="ff-m"></select></div></div>`;
   filt.appendChild(fsel);
+  if(!$("#float-filtros")){const pill=document.createElement("div");pill.id="float-filtros";pill.hidden=true;
+   pill.innerHTML=`<label for="ff-y2">Año</label><select id="ff-y2" aria-label="Año"></select><label for="ff-m2">Mes</label><select id="ff-m2" aria-label="Mes"></select>`;
+   document.body.appendChild(pill);}
   try{$("#filtros-flot").checked=localStorage.getItem("gastos-filtros-flot")==="1"}catch(e){}
   const ordRep=document.createElement("details");ordRep.className="card ordcard";ordRep.id="rep-ordenar";ordRep.style.order=-20;
   ordRep.innerHTML=`<summary><h2>Ordenar reportes</h2></summary>
@@ -2337,6 +2341,8 @@ function decMove(listKey,secs,id,dir){
 }
 function bindDec(){
   document.addEventListener("click",e=>{
+    if(e.target.closest&&e.target.closest("[data-tab]"))setTimeout(()=>{const pill=$("#float-filtros"),flot=$("#filtros-flot"),repTab=$("#tab-rep");
+      if(pill)pill.hidden=!(flot&&flot.checked&&repTab&&!repTab.hidden)},0);
     const b=e.target.closest&&e.target.closest("[data-dec]");if(!b)return;
     const a=b.dataset.dec;
     if(a==="guia-x"){try{localStorage.setItem("gastos-guia-cerrada","1")}catch(x){}$("#ini-guia").hidden=true}
@@ -2383,8 +2389,8 @@ function bindDec(){
   });
   document.addEventListener("change",e=>{
     if(e.target.id==="filtros-flot"){try{localStorage.setItem("gastos-filtros-flot",e.target.checked?"1":"0")}catch(x){}renderDec()}
-    if(e.target.id==="ff-y"){R.y=e.target.value?[e.target.value]:[];syncR()}
-    if(e.target.id==="ff-m"){R.m=e.target.value?[e.target.value]:[];syncR()}
+    if(e.target.id==="ff-y"||e.target.id==="ff-y2"){R.y=e.target.value?[e.target.value]:[];syncR()}
+    if(e.target.id==="ff-m"||e.target.id==="ff-m2"){R.m=e.target.value?[e.target.value]:[];syncR()}
   });
   document.addEventListener("input",e=>{
     if(e.target.id==="sl-extra")pintaExtra();
@@ -2622,8 +2628,11 @@ function renderDec(){
   /* filtros flotantes */
   const flot=$("#filtros-flot"),filtCard=$("#rep-filtros");
   if(flot&&filtCard){const on=flot.checked;
-    filtCard.style.position=on?"sticky":"";filtCard.style.top=on?"4.25rem":"";
-    filtCard.style.zIndex=on?"6":"";filtCard.style.boxShadow=on?"0 8px 24px rgba(0,0,0,.18)":"";
+    /* Barra fija (position:fixed): sticky fallaba por overflow-x en html/body
+       y por el contenedor flex/grid; la pastilla sigue el scroll siempre. */
+    filtCard.style.position="";filtCard.style.top="";filtCard.style.zIndex="";filtCard.style.boxShadow="";
+    const pill=$("#float-filtros"),repTab=$("#tab-rep");
+    if(pill)pill.hidden=!(on&&repTab&&!repTab.hidden);
     $("#filtros-sel").hidden=!on;
     [...filtCard.children].forEach(c=>{if(c.id!=="filtros-sel"&&!c.querySelector("#filtros-flot"))c.style.display=on?"none":""});
     if(on){const ys=[...new Set(gastos.map(g=>g.fecha.slice(0,4)))].sort().reverse();
@@ -2634,7 +2643,10 @@ function renderDec(){
       $("#ff-m").innerHTML=`<option value="">Todos</option>`+
         (R.m.length>1?`<option value="${R.m[0]}" selected>${[...R.m].sort().map(m=>MES[+m-1]).join(", ")}</option>`:"")+
         MES.map((n,i)=>{const v=String(i+1).padStart(2,"0");
-          return `<option value="${v}"${R.m.length===1&&R.m[0]===v?" selected":""}>${n}</option>`}).join("")}}
+          return `<option value="${v}"${R.m.length===1&&R.m[0]===v?" selected":""}>${n}</option>`}).join("");
+      const py=$("#ff-y2"),pm=$("#ff-m2");
+      if(py){py.innerHTML=$("#ff-y").innerHTML;py.value=$("#ff-y").value}
+      if(pm){pm.innerHTML=$("#ff-m").innerHTML;pm.value=$("#ff-m").value}}}
   /* gasto por mes: 12 meses, solo filtro de año */
   const bm=$("#bm");
   if(bm){bm.innerHTML=decBmChart(76);
