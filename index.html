@@ -892,6 +892,7 @@ async function enterApp(sess){
     }
     fillSelects();render();setStatus();renderCuenta();renderSwitcher();
     if(typeof onEnterApp2026==="function")onEnterApp2026();
+    if(typeof loadLoginBgGlobal==="function")loadLoginBgGlobal();
     if(profile.role==="admin")renderAdmin();
     else{const ac=$("#adm-card");if(ac)ac.hidden=true;if(typeof removeLoginBgAdmin==="function")removeLoginBgAdmin()}
     autoBk();
@@ -922,11 +923,12 @@ async function init(){
   bindWeb();
   if(!window.supabase){auMsg("No se pudo cargar el servicio de cuentas. Revisa tu conexión y recarga la página.");return}
   sb=window.supabase.createClient(SB_URL,SB_KEY);
+  if(typeof loadLoginBgGlobal==="function"){loadLoginBgGlobal();watchLoginBgGlobal()}
   const recovery=/type=recovery/.test(location.hash);
   sb.auth.onAuthStateChange((ev,sess)=>{
     if(ev==="PASSWORD_RECOVERY"){session=sess;$("#auth").hidden=false;setAuthMode("newpw");return}
     if(ev==="SIGNED_IN"&&sess&&!session){if(typeof gateSession2026==="function")gateSession2026(sess);else enterApp(sess)}
-    if(ev==="SIGNED_OUT"){session=null;profile=null;if(typeof removeLoginBgAdmin==="function")removeLoginBgAdmin();if(typeof applyLoginBg==="function")applyLoginBg();cloudLoaded=false;cloudHadData=false;allowEmptySave=false;loadFailed=false;$("#auth").hidden=false;setAuthMode("login")}
+    if(ev==="SIGNED_OUT"){session=null;profile=null;if(typeof removeLoginBgAdmin==="function")removeLoginBgAdmin();if(typeof loadLoginBgGlobal==="function")loadLoginBgGlobal();else if(typeof applyLoginBg==="function")applyLoginBg();cloudLoaded=false;cloudHadData=false;allowEmptySave=false;loadFailed=false;$("#auth").hidden=false;setAuthMode("login")}
   });
   const{data}=await sb.auth.getSession();
   if(recovery&&data.session){session=data.session;setAuthMode("newpw");return}
@@ -2144,14 +2146,80 @@ function applyAnim(){
   if(!k){el.hidden=true;el.innerHTML="";el.className="";return}
   el.hidden=false;renderAnimScene(el,k);
 }
-/* ---------- fondo de la pantalla de inicio de sesión: SOLO admin ----------
-   El selector NO existe en el HTML: se crea únicamente después de
-   confirmar profile.role==="admin" y se elimina si la sesión no es de
-   administrador. Los clientes nunca lo ven. La elección se guarda en
-   este dispositivo (el login se muestra antes de saber quién entra) y
-   se aplica detrás de la tarjeta de correo/contraseña/huella. */
+/* ---------- fondo de la pantalla de inicio de sesión: SOLO admin, GLOBAL ----------
+   27 dic 2026: la elección ya NO vive solo en cada dispositivo. Se guarda en
+   Supabase (tabla public.app_config, clave 'login_bg', ver
+   05-fondo-login-global.sql): cualquiera puede LEERLA (la pantalla de login
+   se ve antes de entrar, en celular y computadora, para todos los usuarios)
+   pero solo el administrador puede ESCRIBIRLA (política RLS is_admin()).
+   El selector no existe en el HTML: se crea solo tras confirmar
+   profile.role==="admin" y se elimina si la sesión no es de administrador.
+   localStorage queda solo como caché para pintar al instante / sin internet,
+   y como respaldo mientras no se corra el SQL 05. */
 const LOGIN_BGS=[["galaxia","🌌 Galaxia"],["gatos","🐱 Gato negro con blanco"],["luciernagas","✨ Luciérnagas"],["","🚫 Ninguno"]];
-const loginBgChoice=()=>{try{const v=localStorage.getItem("gastos-login-bg-v1")||"";return LOGIN_BGS.some(([k])=>k===v)?v:""}catch(e){return""}};
+const loginBgValid=v=>LOGIN_BGS.some(([k])=>k===v)?v:"";
+let loginBgGlobal=null; /* null = aún no se leyó del servidor; "" = Ninguno */
+const loginBgChoice=()=>{
+  if(loginBgGlobal!==null)return loginBgGlobal;
+  try{
+    const g=localStorage.getItem("gastos-login-bg-global-v1");
+    if(g!==null)return loginBgValid(g);
+    return loginBgValid(localStorage.getItem("gastos-login-bg-v1")||"");
+  }catch(e){return""}
+};
+function setLoginBgGlobal(v){
+  loginBgGlobal=loginBgValid(v);
+  try{
+    localStorage.setItem("gastos-login-bg-global-v1",loginBgGlobal);
+    if(loginBgGlobal)localStorage.setItem("gastos-login-bg-v1",loginBgGlobal);
+    else localStorage.removeItem("gastos-login-bg-v1");
+  }catch(e){}
+  applyLoginBg();renderLoginBgAdmin();
+}
+async function loadLoginBgGlobal(){
+  if(!sb)return;
+  try{
+    const{data,error}=await sb.from("app_config").select("value").eq("key","login_bg").maybeSingle();
+    if(error)throw error;
+    if(data){setLoginBgGlobal(data.value||"");return}
+    /* Sin fila todavía: si el admin entra desde el dispositivo donde ya
+       había elegido fondo, esa elección se publica sola para todos.
+       (Abrir primero en el celular, donde se eligió.) */
+    if(profile&&profile.role==="admin"){
+      let local="";try{local=loginBgValid(localStorage.getItem("gastos-login-bg-v1")||"")}catch(e){}
+      if(local)await publishLoginBg(local,true);
+    }
+  }catch(e){console.warn("login_bg: se usa la caché de este dispositivo",e&&e.message||e)}
+}
+let loginBgRt=null;
+function watchLoginBgGlobal(){
+  if(!sb||loginBgRt)return;
+  try{
+    loginBgRt=sb.channel("login-bg-global")
+      .on("postgres_changes",{event:"*",schema:"public",table:"app_config",filter:"key=eq.login_bg"},
+        payload=>{const v=payload.new&&payload.new.value;if(typeof v==="string")setLoginBgGlobal(v)})
+      .subscribe();
+  }catch(e){loginBgRt=null}
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadLoginBgGlobal()});
+}
+async function publishLoginBg(v,silent){
+  if(!profile||profile.role!=="admin"){removeLoginBgAdmin();return false}
+  v=loginBgValid(v);
+  setLoginBgGlobal(v); /* se ve de inmediato en este dispositivo */
+  try{
+    if(!sb)throw new Error("sin conexión");
+    const{error}=await sb.from("app_config").upsert(
+      {key:"login_bg",value:v,updated_at:new Date().toISOString(),updated_by:session?session.user.id:null},
+      {onConflict:"key"});
+    if(error)throw error;
+    if(!silent)toast("Fondo de inicio de sesión publicado para todos ✓ Se verá en celular y computadora al entrar.");
+    return true;
+  }catch(e){
+    console.error("publishLoginBg",e);
+    toast("⚠️ El fondo quedó solo en este dispositivo: falta correr 05-fondo-login-global.sql en Supabase para que se vea en todos lados.");
+    return false;
+  }
+}
 function applyLoginBg(){
   const auth=$("#auth");if(!auth)return;
   const k=loginBgChoice();let layer=$("#login-bg-layer");
@@ -2171,15 +2239,13 @@ function renderLoginBgAdmin(){
   if(!box){
     box=document.createElement("div");box.id="login-bg-admin";
     box.innerHTML='<h3>🖼️ Fondo de pantalla de inicio de sesión (solo admin)</h3>'+
-      '<p class="st">Este fondo se ve detrás de la tarjeta al entrar (correo, contraseña y huella/rostro) en este dispositivo. No cambia el tema de adentro de la app y los clientes no ven esta opción.</p>'+
+      '<p class="st">Este fondo se ve detrás de la tarjeta al entrar (correo, contraseña y huella/rostro) para todos los usuarios, igual en celular y en computadora. Solo tú puedes cambiarlo; los clientes no ven esta opción y no cambia el tema de adentro de la app.</p>'+
       '<div class="sw">'+LOGIN_BGS.map(([k,n])=>`<button type="button" class="btn sec sm" data-login-bg="${k}" style="width:auto;height:auto;border-radius:999px">${n}</button>`).join("")+"</div>";
     const note=card.querySelector(".st");
     if(note)card.insertBefore(box,note);else card.appendChild(box);
     box.querySelectorAll("[data-login-bg]").forEach(b=>b.onclick=()=>{
       if(!profile||profile.role!=="admin"){removeLoginBgAdmin();return}
-      try{if(b.dataset.loginBg)localStorage.setItem("gastos-login-bg-v1",b.dataset.loginBg);else localStorage.removeItem("gastos-login-bg-v1")}catch(e){}
-      applyLoginBg();renderLoginBgAdmin();
-      toast("Fondo de inicio de sesión guardado ✓ Se verá al cerrar sesión.");
+      publishLoginBg(b.dataset.loginBg);
     });
   }
   const cur=loginBgChoice();
@@ -7917,13 +7983,13 @@ const MG_I18N={
 "🖼️ ログイン画面の背景（管理者のみ）",
 "🖼️ Hintergrund des Anmeldebildschirms (nur Admin)"
 ],
-"Este fondo se ve detrás de la tarjeta al entrar (correo, contraseña y huella/rostro) en este dispositivo. No cambia el tema de adentro de la app y los clientes no ven esta opción.": [
-"This background shows behind the sign-in card (email, password and fingerprint/face) on this device. It doesn't change the theme inside the app, and clients never see this option.",
-"Ce fond s'affiche derrière la carte de connexion (e-mail, mot de passe et empreinte/visage) sur cet appareil. Il ne change pas le thème dans l'application et les clients ne voient jamais cette option.",
-"Este fundo aparece atrás do cartão de login (e-mail, senha e impressão digital/rosto) neste dispositivo. Não muda o tema dentro do app e os clientes nunca veem esta opção.",
-"此背景显示在此设备登录卡片（邮箱、密码和指纹/面容）后方。它不会改变应用内的主题，客户也永远看不到此选项。",
-"この背景は、この端末のログインカード（メール、パスワード、指紋/顔認証）の後ろに表示されます。アプリ内のテーマは変わらず、クライアントにはこのオプションは表示されません。",
-"Dieser Hintergrund erscheint auf diesem Gerät hinter der Anmeldekarte (E-Mail, Passwort und Fingerabdruck/Gesicht). Er ändert das Theme in der App nicht, und Kunden sehen diese Option nie."
+"Este fondo se ve detrás de la tarjeta al entrar (correo, contraseña y huella/rostro) para todos los usuarios, igual en celular y en computadora. Solo tú puedes cambiarlo; los clientes no ven esta opción y no cambia el tema de adentro de la app.": [
+"This background shows behind the sign-in card (email, password and fingerprint/face) for all users, the same on phone and computer. Only you can change it; clients never see this option, and it doesn't change the theme inside the app.",
+"Ce fond s'affiche derrière la carte de connexion (e-mail, mot de passe et empreinte/visage) pour tous les utilisateurs, à l'identique sur téléphone et ordinateur. Vous seul pouvez le changer ; les clients ne voient jamais cette option et le thème dans l'application ne change pas.",
+"Este fundo aparece atrás do cartão de login (e-mail, senha e impressão digital/rosto) para todos os usuários, igual no celular e no computador. Só você pode alterá-lo; os clientes nunca veem esta opção e o tema dentro do app não muda.",
+"此背景显示在所有用户登录卡片（邮箱、密码和指纹/面容）后方，手机和电脑上一致。只有你可以更改；客户永远看不到此选项，应用内主题也不会改变。",
+"この背景は全ユーザーのログインカード（メール、パスワード、指紋/顔認証）の後ろに、スマホでもパソコンでも同じように表示されます。変更できるのはあなただけです。クライアントにはこのオプションは表示されず、アプリ内のテーマも変わりません。",
+"Dieser Hintergrund erscheint hinter der Anmeldekarte (E-Mail, Passwort und Fingerabdruck/Gesicht) für alle Nutzer, gleich auf Handy und Computer. Nur du kannst ihn ändern; Kunden sehen diese Option nie, und das Theme in der App ändert sich nicht."
 ],
 "🐱 Gato negro con blanco": [
 "🐱 Black-and-white cat",
@@ -7964,7 +8030,24 @@ const MG_I18N={
 "登录背景已保存 ✓ 退出登录后即可看到。",
 "ログイン背景を保存しました ✓ ログアウト時に表示されます。",
 "Anmelde-Hintergrund gespeichert ✓ Du siehst ihn beim Abmelden."
+],
+"Fondo de inicio de sesión publicado para todos ✓ Se verá en celular y computadora al entrar.": [
+"Sign-in background published for everyone ✓ It will show on phone and computer at sign-in.",
+"Fond de connexion publié pour tous ✓ Il s'affichera sur téléphone et ordinateur à la connexion.",
+"Fundo de login publicado para todos ✓ Será exibido no celular e no computador ao entrar.",
+"登录背景已为所有人发布 ✓ 手机和电脑登录时都会显示。",
+"ログイン背景を全員に公開しました ✓ スマホでもパソコンでもログイン時に表示されます。",
+"Anmelde-Hintergrund für alle veröffentlicht ✓ Er erscheint auf Handy und Computer bei der Anmeldung."
+],
+"⚠️ El fondo quedó solo en este dispositivo: falta correr 05-fondo-login-global.sql en Supabase para que se vea en todos lados.": [
+"⚠️ The background stayed only on this device: run 05-fondo-login-global.sql in Supabase so it shows everywhere.",
+"⚠️ Le fond est resté uniquement sur cet appareil : exécutez 05-fondo-login-global.sql dans Supabase pour l'afficher partout.",
+"⚠️ O fundo ficou só neste dispositivo: execute 05-fondo-login-global.sql no Supabase para aparecer em todo lugar.",
+"⚠️ 背景只留在此设备上：请在 Supabase 运行 05-fondo-login-global.sql，才能在所有设备显示。",
+"⚠️ 背景はこの端末だけに残りました。すべての端末で表示するには Supabase で 05-fondo-login-global.sql を実行してください。",
+"⚠️ Der Hintergrund blieb nur auf diesem Gerät: Führe 05-fondo-login-global.sql in Supabase aus, damit er überall erscheint."
 ]
+
 };
 
 /* ---------- 24 dic 2026: 7 idiomas, franja Premium, Últimos 20/Reportes,
