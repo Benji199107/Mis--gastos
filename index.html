@@ -420,6 +420,24 @@ details.ordcard>summary h2{display:inline}
 .one .gx .gxl{font-size:12px;font-weight:800;color:var(--tx);margin-top:6px;white-space:nowrap}
 #ca{margin-top:2px}
 
+/* 29 dic 2026: tarjetas en computadora sin espacios en blanco desordenados.
+   Columnas tipo mosaico: cada tarjeta ocupa solo su alto (las de MSI ya no
+   dejan hueco bajo las demas). Solo >=900px; el telefono no cambia. */
+@media (min-width:900px){
+ #tj-list{display:block;column-count:2;column-gap:18px}
+ #tj-list .cw{break-inside:avoid;-webkit-column-break-inside:avoid;margin:0 0 18px}
+ #tj-list .cc{width:100%}
+}
+@media (min-width:1280px){#tj-list{column-count:3}}
+/* 29 dic 2026: Ingreso/gasto/ahorro sin el texto explicativo; la grafica
+   crece a lo ancho y alto del espacio liberado, sin hueco. */
+#ca{margin-top:6px}
+.one .gb{width:100%;justify-content:space-evenly;overflow:visible}
+.one .gg{flex:1 1 0;min-width:0}
+.one .gc{height:238px;gap:10px;justify-content:center}
+.one .gx{width:min(26vw,150px)}
+@media (max-width:480px){.one .gc{height:208px}.one .gx{width:min(27vw,110px)}}
+
 /* ---------- 24 dic 2026: franja Premium, tarjeta de registro, Ocultar ---------- */
 #topstrip{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;
  padding:7px 10px;margin:0 0 10px;border:1px solid var(--bd);border-radius:12px;
@@ -587,11 +605,11 @@ img,svg{max-width:100%}
  <div class="k wide" id="kp"></div>
  <div class="card wide"><h2>Gasto por mes <span class="st">(toca un mes para filtrar)</span></h2><div id="bm" style="overflow-x:auto"></div></div>
  <div class="card"><h2>Pagos del mes</h2><p class="st" id="cqs"></p><div id="cq" style="overflow-x:auto"></div></div>
- <div class="card"><h2>Pagos pendientes por tarjeta</h2><p class="st">Solo registros con ESTATUS PENDIENTE, por tarjeta o efectivo y sin totales. Responde a Año, Mes y Negocio.</p><div id="cpd" style="overflow-x:auto"></div></div>
+ <div class="card"><h2>Pagos por tarjeta</h2><p class="st">Por tarjeta o efectivo, según el filtro ESTATUS: pendiente, pagado o ambos. Responde a Año, Mes, Negocio y Estatus.</p><div id="cpd" style="overflow-x:auto"></div></div>
  <div class="card"><h2>Descripcion por forma de pago</h2><p class="st">Cada barra es un tipo de gasto; los colores son las formas de pago. Toca una forma de pago para ver solo esa (afecta esta gráfica y la tabla dinámica).</p><div id="cp"></div><div class="chips" id="cpl" style="margin-top:8px"></div></div>
  <div class="card"><h2>Tabla dinámica</h2><div class="sls" style="margin-bottom:8px"><button class="sl on" data-pvg="detalle">Por Detallado</button><button class="sl" data-pvg="categoria">Por Descripcion</button></div><p class="st" id="pvn"></p><div class="acts" style="margin:0 0 8px"><button class="btn sec sm" id="pvall">Mostrar / ocultar todo el detallado</button></div><div style="overflow-x:auto"><table id="pv"></table></div></div>
  <div class="card"><h2>INFONAVIT contra renta de mi casa <span class="st">(sin filtros, totales de todo el historial)</span></h2><div id="pie"></div></div>
- <div class="card"><h2>Ingreso, gasto y ahorro <span class="st">(sin filtros, todo el historial)</span></h2><p class="st">Gasto = todos los registros PAGADO, igual que tu Excel. Ahorro = ingreso − gasto.</p><div id="ca"></div></div>
+ <div class="card"><h2>Ingreso, gasto y ahorro <span class="st">(sin filtros, todo el historial)</span></h2><div id="ca"></div></div>
  <div class="card wide"><h2>Comparativo</h2>
   <div class="sls" style="margin-bottom:8px"><button class="sl on" id="cmpm" data-cm="mes">Mes contra mes</button><button class="sl" id="cmpy" data-cm="anio">Año contra año</button></div>
   <div class="g"><div class="f"><label>Periodo A</label><select id="cmpa"></select></div><div class="f"><label>Periodo B</label><select id="cmpb"></select></div></div>
@@ -890,12 +908,27 @@ async function enterApp(sess){
       toast("📴 Se sincronizan "+pendingQ.length+" cambio"+(pendingQ.length===1?"":"s")+" hecho"+(pendingQ.length===1?"":"s")+" sin internet");
       dirty.add("state");saveNow();
     }
+    /* Intro/guia vista: se guarda en la CUENTA (opts -> Supabase), no por
+       dispositivo (29 dic 2026). Si ya hay datos, la intro no vuelve a salir
+       en otra computadora; la marca vieja de este dispositivo se migra. */
+    let introCh=false;
+    try{
+      if(localStorage.getItem("gastos-guia-cerrada")==="1"&&!opts.guiaCerrada){opts.guiaCerrada=true;introCh=true}
+      if(localStorage.getItem("gastos-guia-rep-cerrada")==="1"&&!opts.repGuiaCerrada){opts.repGuiaCerrada=true;introCh=true}
+    }catch(e){}
+    if(gastos.length||(opts.tarjetas||[]).length||(opts.saldos||[]).length){
+      if(!opts.onboarded){opts.onboarded=true;introCh=true}
+      if(!opts.introVista){opts.introVista=true;introCh=true}
+      if(gastos.length&&!opts.guiaCerrada){opts.guiaCerrada=true;introCh=true}
+    }
+    if(introCh&&!readOnly)scheduleSave();
     fillSelects();render();setStatus();renderCuenta();renderSwitcher();
     if(typeof onEnterApp2026==="function")onEnterApp2026();
     if(typeof loadLoginBgGlobal==="function")loadLoginBgGlobal();
     if(profile.role==="admin")renderAdmin();
     else{const ac=$("#adm-card");if(ac)ac.hidden=true;if(typeof removeLoginBgAdmin==="function")removeLoginBgAdmin()}
     autoBk();
+    if(typeof maybeDriveBk==="function")maybeDriveBk();
     if(empty&&!opts.onboarded){
       /* cuenta nueva: Reportes simple, solo lo esencial visible */
       if(!Array.isArray(opts.repOcultos)||!opts.repOcultos.length)
@@ -1238,7 +1271,7 @@ async function pdfReporte(){
     if(PK.res)y-=52;
     if(PK.mes){sec("Gasto por mes");bars(grp(G,g=>g.fecha.slice(0,7)).sort((a,b)=>a[0].localeCompare(b[0])))}
     if(PK.quin){sec("Pagos del mes");const q1=sumA(G.filter(g=>+g.fecha.slice(8,10)<=15)),q2=sumA(G)-q1;bars([["15 DEL MES",q1],["30 DEL MES",q2],["TOTAL",q1+q2]])}
-    if(PK.pend){sec("Pagos pendientes por tarjeta");const pd=gastos.filter(g=>g.estatus==="PENDIENTE"&&g.mov!=="INGRESO"&&has(R.neg,g.negocio)&&has(R.y,g.fecha.slice(0,4))&&has(R.m,g.fecha.slice(5,7))),pr=grp(pd,g=>g.pago||"(sin dato)").sort((a,b)=>b[1]-a[1]);if(pr.length)bars(pr);else nodata()}
+    if(PK.pend){sec("Pagos por tarjeta");const ests=R.est.length?R.est.filter(e=>e==="PENDIENTE"||e==="PAGADO"):["PENDIENTE","PAGADO"],base=gastos.filter(g=>g.mov!=="INGRESO"&&has(R.neg,g.negocio)&&has(R.y,g.fecha.slice(0,4))&&has(R.m,g.fecha.slice(5,7))),pr=[];[...new Set(base.map(g=>g.pago||"(sin dato)"))].forEach(p=>ests.forEach(e=>{const v=sumA(base.filter(g=>(g.pago||"(sin dato)")===p&&g.estatus===e));if(v)pr.push([ests.length>1?p+" "+e:p,v])}));pr.sort((a,b)=>b[1]-a[1]);if(pr.length)bars(pr);else nodata()}
     if(PK.desc){sec("Por Descripcion");bars(grp(G,g=>g.categoria).sort((a,b)=>b[1]-a[1]).slice(0,20))}
     if(PK.cpf){sec("Descripcion por forma de pago");
       const pf2=g=>g.pago||"(sin dato)",pgs=[...new Set(G.map(pf2))].sort(),Gc=G.filter(g=>has(RC,pf2(g))),cs=grp(Gc,g=>g.categoria||"?").sort((a,b)=>b[1]-a[1]);
@@ -1441,8 +1474,16 @@ function c3d(items,o={}){
   return s+"</svg>";
 }
 function renderPD(){
-  const pd=gastos.filter(g=>g.estatus==="PENDIENTE"&&g.mov!=="INGRESO"&&has(R.neg,g.negocio)&&has(R.y,g.fecha.slice(0,4))&&has(R.m,g.fecha.slice(5,7)));
-  $("#cpd").innerHTML='<span class="chip" style="margin-bottom:6px;display:inline-flex">ESTATUS ▾ PENDIENTE</span>'+c3d(grp(pd,g=>g.pago||"(sin dato)").sort((a,b)=>b[1]-a[1]).map(([l,v],i)=>({l,v,c:PAL[i%PAL.length]})),{axis:"MONTO",t:"Pagos pendientes por tarjeta"});
+  const ests=R.est.length?R.est.filter(e=>e==="PENDIENTE"||e==="PAGADO"):["PENDIENTE","PAGADO"];
+  const base=gastos.filter(g=>g.mov!=="INGRESO"&&has(R.neg,g.negocio)&&has(R.y,g.fecha.slice(0,4))&&has(R.m,g.fecha.slice(5,7)));
+  const items=[];
+  [...new Set(base.map(g=>g.pago||"(sin dato)"))].forEach(p=>{
+    ests.forEach(e=>{const v=sumA(base.filter(g=>(g.pago||"(sin dato)")===p&&g.estatus===e));
+      if(v)items.push({l:ests.length>1?p+" "+e:p,v,c:e==="PAGADO"?shade("#16a34a"):shade("#ea580c")})});
+  });
+  items.sort((a,b)=>b.v-a.v);
+  $("#cpd").innerHTML='<span class="chip" style="margin-bottom:6px;display:inline-flex">ESTATUS ▾ '+esc(ests.join(" + "))+'</span>'
+    +c3d(items,{axis:"MONTO",t:"Pagos por tarjeta"});
 }
 /* ---------- idiomas (es / en / pt) ---------- */
 let LANG="es";try{LANG=localStorage.getItem("gastos-lang")||"es"}catch(e){}
@@ -1887,7 +1928,7 @@ const admAddMonths=(base,meses)=>{const d=new Date(base);d.setMonth(d.getMonth()
 async function renderAdmin(){
   const card=$("#adm-card");
   if(!card||!profile||profile.role!=="admin"){if(card)card.hidden=true;removeLoginBgAdmin();return}
-  card.hidden=false;renderLoginBgAdmin();
+  card.hidden=false;renderLoginBgAdmin();if(typeof renderDriveBk==="function")renderDriveBk();
   const{data,error}=await sb.from("profiles").select("*").order("created_at",{ascending:true});
   if(error){$("#adm-l").innerHTML='<tr><td colspan="6">No se pudo cargar la lista. <button class="linkb" onclick="renderAdmin()">Reintentar</button></td></tr>';return}
   const u=data||[];admUsers=u;
@@ -1993,7 +2034,7 @@ async function wizFinish(skip){
       if(!opts.saldos.some(x=>x.n===f.n))opts.saldos.push({id:"s"+Date.now().toString(36)+Math.floor(Math.random()*999),n:f.n,m:f.monto,d:today(),h:[]});
     });
   }
-  opts.onboarded=true;$("#wiz").hidden=true;
+  opts.onboarded=true;opts.introVista=true;opts.guiaCerrada=true;$("#wiz").hidden=true;
   await saveO();render();
   toast("✅ Tu cuenta está lista");
 }
@@ -2351,7 +2392,7 @@ function initDec(){
    <p><b>2 · Registra tus pagos</b><br><span class="st">Renta, luz, internet, teléfono: regístralos como PENDIENTE con su fecha y márcalos PAGADO cuando los pagues.</span><br><button class="btn sec sm" data-go="gasto">+ Nuevo gasto</button></p>
    <p><b>3 · Registra tu primer gasto</b><br><span class="st">Monto, qué fue y con qué pagaste. Al guardarlo, el número grande de arriba se actualiza.</span><br><button class="btn sec sm" data-go="gasto">+ Nuevo gasto</button></p>`);
   guide.classList.add("guide");guide.style.order=-50;
-  try{if(localStorage.getItem("gastos-guia-cerrada")==="1")guide.hidden=true}catch(e){}
+  try{if(opts.guiaCerrada||localStorage.getItem("gastos-guia-cerrada")==="1")guide.hidden=true}catch(e){}
   ini.prepend(guide);
   const ordIni=document.createElement("details");ordIni.className="card ordcard";ordIni.id="ini-ordenar";ordIni.style.order=-20;
   ordIni.innerHTML=`<summary><h2>Ordenar Inicio</h2></summary>
@@ -2462,8 +2503,8 @@ function bindDec(){
       if(pill)pill.hidden=!(flot&&flot.checked&&repTab&&!repTab.hidden)},0);
     const b=e.target.closest&&e.target.closest("[data-dec]");if(!b)return;
     const a=b.dataset.dec;
-    if(a==="guia-x"){try{localStorage.setItem("gastos-guia-cerrada","1")}catch(x){}$("#ini-guia").hidden=true}
-    else if(a==="rep-guia-x"){try{localStorage.setItem("gastos-guia-rep-cerrada","1")}catch(x){}const g=$("#rep-guia");if(g)g.hidden=true}
+    if(a==="guia-x"){opts.guiaCerrada=true;opts.introVista=true;try{localStorage.setItem("gastos-guia-cerrada","1")}catch(x){}if(!readOnly)persist();$("#ini-guia").hidden=true}
+    else if(a==="rep-guia-x"){opts.repGuiaCerrada=true;try{localStorage.setItem("gastos-guia-rep-cerrada","1")}catch(x){}if(!readOnly)persist();const g=$("#rep-guia");if(g)g.hidden=true}
     else if(a==="ini-up")decMove("iniOrden",INI_SECS,b.dataset.id,-1);
     else if(a==="ini-down")decMove("iniOrden",INI_SECS,b.dataset.id,1);
     else if(a==="rep-up")decMove("repOrden",REP_SECS,b.dataset.id,-1);
@@ -2666,16 +2707,20 @@ function renderDec(){
   if(todo){const sinPend=!gastos.some(pen);
     todo.hidden=!sinPend;
     todo.style.order=(iniOrd.indexOf("metas")+1)*10+5}
-  /* saldos compactos + fondo x2 */
+  const guiaIni=$("#ini-guia");if(guiaIni&&opts.guiaCerrada)guiaIni.hidden=true;
+  const guiaRep=$("#rep-guia");if(guiaRep&&opts.repGuiaCerrada)guiaRep.hidden=true;
+  /* saldos compactos + fondo x2 (x2 SOLO admin Benjamin, en el 4o cuadro) */
   const sc=$("#saldos-compact"),saldosCard=$("#ini-saldos");
   if(sc){const sl=opts.saldos||[];
     if(saldosCard)saldosCard.style.display=sl.length?"":"none";
+    const esAdmin=!!(profile&&profile.role==="admin"&&!readOnly);
     sc.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">`+
       sl.map(s=>`<div style="border:1px solid var(--bd);border-radius:12px;padding:10px">
         <small class="mut">${esc(s.n)}</small><div><b>${money(s.m)}</b></div>
-        <small class="mut">Actualizado ${s.d?fmF(s.d):"—"}</small></div>`).join("")+`</div>`+
-      sl.filter(s=>/fondo de ahorro/i.test(s.n)).map(s=>`<div class="fondox2"><small class="mut">Fondo de ahorro ×2</small>
-        <div><b style="font-size:19px">${money(Number(s.m)*2)}</b></div></div>`).join("")}
+        <small class="mut">Actualizado ${s.d?fmF(s.d):"—"}</small></div>`).join("")+
+      (esAdmin?sl.filter(s=>/fondo de ahorro/i.test(s.n)).map(s=>`<div class="fondox2" style="margin-top:0;text-align:left"><small class="mut">Fondo de ahorro ×2</small>
+        <div><b style="font-size:19px">${money(Number(s.m)*2)}</b></div>
+        <small class="mut">Solo informativo</small></div>`).join(""):"")+`</div>`}
   /* enlaces */
   const el=$("#enlaces-l");
   if(el)el.innerHTML=(opts.enlaces||[]).map(e=>`<a href="${esc(e.u)}" target="_blank" rel="noopener noreferrer"
@@ -2714,7 +2759,7 @@ function renderDec(){
      <p class="st">Los <b>filtros</b> de arriba (año, mes, categoría…) cambian las cifras de casi todas las secciones. Empieza con lo esencial: tu <b>resumen</b>, el <b>gasto por mes</b> y lo <b>pendiente por tarjeta</b>.</p>
      <p class="st">Hay más reportes guardados en <b>“Reportes ocultos”</b>, abajo: muéstralos cuando los necesites. Con 👁 Ocultar y “Ordenar reportes” dejas esta página a tu gusto.</p>`);
     g.style.order=1;
-    try{if(localStorage.getItem("gastos-guia-rep-cerrada")==="1")g.hidden=true}catch(e){}
+    try{if(opts.repGuiaCerrada||localStorage.getItem("gastos-guia-rep-cerrada")==="1")g.hidden=true}catch(e){}
     $("#tab-rep").prepend(g);
   }
   const ocCard=$("#rep-ocultos");
@@ -2879,6 +2924,30 @@ function renderCmp(){
    traducciones auditadas de la app (21 dic 2026) + textos propios web.
    Los datos del usuario no se traducen (data-nt). */
 const MG_I18N={
+"Solo informativo": [
+"For information only",
+"À titre d'information",
+"Somente informativo",
+"仅供参考",
+"情報のみ",
+"Nur zur Information"
+],
+"Por tarjeta o efectivo, según el filtro ESTATUS: pendiente, pagado o ambos. Responde a Año, Mes, Negocio y Estatus.": [
+"By card or cash, according to the STATUS filter: pending, paid or both. Responds to Year, Month, Business and Status.",
+"Par carte ou espèces, selon le filtre STATUT : en attente, payé ou les deux. Répond à Année, Mois, Activité et Statut.",
+"Por cartão ou dinheiro, segundo o filtro STATUS: pendente, pago ou ambos. Responde a Ano, Mês, Negócio e Status.",
+"按卡或现金，根据状态筛选：待付、已付或两者。响应年份、月份、业务和状态。",
+"カードまたは現金別、ステータスフィルター（未払い・支払済み・両方）に従います。年・月・事業・ステータスに対応します。",
+"Pro Karte oder bar, je nach STATUS-Filter: offen, bezahlt oder beides. Reagiert auf Jahr, Monat, Geschäft und Status."
+],
+"Pagos por tarjeta": [
+"Payments by card",
+"Paiements par carte",
+"Pagamentos por cartão",
+"按卡付款",
+"カード別支払い",
+"Zahlungen pro Karte"
+],
 "Inicio": [
 "Home",
 "Accueil",
@@ -8387,6 +8456,116 @@ function initSeguridad2026(){
 }
 
 init2026();
+
+
+/* ---------- Respaldo diario en Google Drive (29 dic 2026, SOLO admin) ----------
+   Una sola copia de TODAS las cuentas, en el Drive de Benjamin (el dueno).
+   Los clientes nunca ven esta seccion ni autorizan nada: el modulo solo se
+   crea en el DOM tras confirmar role=admin y se elimina si no lo es.
+   - Datos: RPC admin_backup_all() en Supabase (SQL 06, solo admin; sin ese
+     SQL el respaldo avisa y NO sube una copia parcial como si fuera total).
+   - Drive: Google Identity Services, alcance drive.file (solo archivos que
+     esta app crea). Benjamin pega su Client ID de Google una vez (es publico,
+     no es contrasena) y autoriza su Drive una vez.
+   - Automatico: al abrir la app como admin, si hoy aun no hay respaldo, se
+     intenta sin ventana emergente; si Google pide autorizar, queda el aviso
+     y el boton. Se conservan los ultimos 3 respaldos diarios. */
+let driveToken=null,driveBusy=false;
+function driveMsg(t){const e=$("#drive-bk-msg");if(e)e.textContent=t||""}
+function removeDriveBk(){const e=$("#drive-bk-admin");if(e)e.remove()}
+function renderDriveBk(){
+  if(!profile||profile.role!=="admin"||readOnly){removeDriveBk();return}
+  const card=$("#adm-card");if(!card)return;
+  let box=$("#drive-bk-admin");
+  if(!box){
+    box=document.createElement("div");box.id="drive-bk-admin";
+    box.style.cssText="border:1px dashed var(--bd);border-radius:12px;padding:12px;margin:12px 0";
+    box.innerHTML=`<h3 style="margin:0 0 4px;font-size:14px">☁️ Respaldo diario en tu Google Drive (solo admin)</h3>
+     <p class="st">Cada día se guarda en <b>tu</b> Drive una copia de <b>todas las cuentas</b> y se conservan los <b>últimos 3</b>. Los clientes no ven esto ni autorizan nada. Se hace solo cuando abres la app como admin; si Google pide permiso, toca el botón.</p>
+     <div class="f"><label for="drive-cid">Client ID de Google (una sola vez)</label>
+      <input id="drive-cid" autocomplete="off" placeholder="xxxx.apps.googleusercontent.com"></div>
+     <div class="acts" style="margin-top:8px">
+      <button class="btn sec sm" id="drive-save-cid">Guardar Client ID</button>
+      <button class="btn sm" id="drive-now">Autorizar Drive y respaldar ahora</button></div>
+     <p class="st" id="drive-bk-msg" style="margin-top:8px"></p>`;
+    card.appendChild(box);
+    $("#drive-save-cid").onclick=()=>{
+      const v=$("#drive-cid").value.trim();
+      if(v&&!/\.apps\.googleusercontent\.com$/.test(v)){driveMsg("⚠️ Ese no parece un Client ID de Google (termina en .apps.googleusercontent.com).");return}
+      opts.driveClientId=v;persist();driveMsg(v?"✓ Client ID guardado en tu cuenta. Ahora toca «Autorizar Drive y respaldar ahora».":"Client ID borrado.");
+    };
+    $("#drive-now").onclick=()=>driveBackup(true);
+  }
+  const inp=$("#drive-cid");if(inp&&document.activeElement!==inp)inp.value=opts.driveClientId||"";
+  driveMsg(opts.driveBkLast?("Último respaldo en Drive: "+fmF(opts.driveBkLast)+". Se conservan los últimos 3.")
+    :(opts.driveClientId?"Aún no hay respaldo en Drive. Toca «Autorizar Drive y respaldar ahora»."
+      :"Falta tu autorización única: pega tu Client ID de Google y toca autorizar. Te digo cómo crearlo si no lo tienes."));
+}
+function loadGIS(){
+  return new Promise((ok,no)=>{
+    if(window.google&&google.accounts&&google.accounts.oauth2)return ok();
+    const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.async=true;
+    s.onload=()=>ok();s.onerror=()=>no(new Error("No se pudo cargar Google"));
+    document.head.appendChild(s);
+  });
+}
+async function driveTokenGet(interactive){
+  if(driveToken)return driveToken;
+  await loadGIS();
+  return new Promise((ok,no)=>{
+    const tc=google.accounts.oauth2.initTokenClient({
+      client_id:opts.driveClientId,scope:"https://www.googleapis.com/auth/drive.file",
+      callback:r=>{if(r&&r.access_token){driveToken=r.access_token;ok(driveToken)}else no(new Error("Google no dio permiso"))},
+      error_callback:e=>no(new Error((e&&e.type)||"autorización cancelada"))
+    });
+    tc.requestAccessToken({prompt:interactive?"consent":"none"});
+  });
+}
+async function driveBackup(interactive){
+  if(driveBusy||!profile||profile.role!=="admin"||readOnly)return;
+  if(!opts.driveClientId){if(interactive)driveMsg("⚠️ Primero pega tu Client ID de Google y guárdalo.");return}
+  if(!navigator.onLine){if(interactive)driveMsg("📴 Sin internet: el respaldo se hará al reconectar y abrir la app.");return}
+  driveBusy=true;
+  try{
+    if(interactive)driveMsg("Pidiendo permiso a Google…");
+    const tok=await driveTokenGet(interactive);
+    const{data,error}=await sb.rpc("admin_backup_all");
+    if(error)throw new Error("Falta correr el SQL 06 en Supabase (admin_backup_all): "+(error.message||error.code||""));
+    const name="mis-gastos-respaldo-"+today()+".json";
+    const body=JSON.stringify({app:"Mis gastos",fecha:new Date().toISOString(),cuentas:data});
+    const meta={name,mimeType:"application/json"};
+    const fd=new FormData();
+    fd.append("metadata",new Blob([JSON.stringify(meta)],{type:"application/json"}));
+    fd.append("file",new Blob([body],{type:"application/json"}));
+    const up=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name",
+      {method:"POST",headers:{Authorization:"Bearer "+tok},body:fd});
+    if(!up.ok)throw new Error("Drive rechazó la subida ("+up.status+")");
+    /* conservar solo los ultimos 3 respaldos diarios de esta app */
+    const q=encodeURIComponent("name contains 'mis-gastos-respaldo-' and trashed=false");
+    const li=await fetch("https://www.googleapis.com/drive/v3/files?q="+q+"&orderBy=createdTime desc&fields=files(id,name,createdTime)&pageSize=50",
+      {headers:{Authorization:"Bearer "+tok}});
+    if(li.ok){
+      const files=((await li.json()).files||[]).filter(f=>/^mis-gastos-respaldo-\d{4}-\d{2}-\d{2}\.json$/.test(f.name));
+      for(const f of files.slice(3))
+        await fetch("https://www.googleapis.com/drive/v3/files/"+f.id,{method:"DELETE",headers:{Authorization:"Bearer "+tok}});
+    }
+    opts.driveBkLast=today();persist();
+    driveMsg("✅ Respaldo de hoy guardado en tu Drive ("+name+"). Se conservan los últimos 3.");
+    if(interactive)toast("✅ Respaldo en Drive listo");
+  }catch(e){
+    driveToken=null;
+    const m=String(e&&e.message||e);
+    driveMsg(interactive?("⚠️ No se pudo respaldar: "+m)
+      :"Respaldo diario pendiente: toca «Autorizar Drive y respaldar ahora» en Opciones.");
+    console.error("driveBackup",e);
+  }
+  driveBusy=false;
+}
+function maybeDriveBk(){
+  if(!profile||profile.role!=="admin"||readOnly)return;
+  if(!opts.driveClientId||opts.driveBkLast===today())return;
+  setTimeout(()=>driveBackup(false),2500);
+}
 
 resetForm();init();
 ["es","en","pt"].forEach(k=>{const e=document.querySelector(`[data-lg="${k}"] .fl`);if(e)e.innerHTML=flag(k)});aplicaIdioma();
