@@ -438,6 +438,15 @@ details.ordcard>summary h2{display:inline}
 .one .gx{width:min(26vw,150px)}
 @media (max-width:480px){.one .gc{height:208px}.one .gx{width:min(27vw,110px)}}
 
+/* 30 dic 2026: Reportes con lugar fijo en computadora. Sin relleno de
+   huecos (dense) en esta pestaña y los bloques de arriba (filtros, ordenar,
+   ocultos, guía) a todo el ancho, para que ningún filtro mueva un reporte
+   de renglón o columna; solo lo mueven las flechas de "Ordenar reportes". */
+@media (min-width:900px){
+ #tab-rep:not([hidden]){grid-auto-flow:row}
+ #rep-filtros,#rep-ordenar,#rep-ocultos,#rep-guia{grid-column:1/-1}
+}
+
 /* ---------- 24 dic 2026: franja Premium, tarjeta de registro, Ocultar ---------- */
 #topstrip{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;
  padding:7px 10px;margin:0 0 10px;border:1px solid var(--bd);border-radius:12px;
@@ -2500,7 +2509,7 @@ function decMove(listKey,secs,id,dir){
 function bindDec(){
   document.addEventListener("click",e=>{
     if(e.target.closest&&e.target.closest("[data-tab]"))setTimeout(()=>{const pill=$("#float-filtros"),flot=$("#filtros-flot"),repTab=$("#tab-rep");
-      if(pill)pill.hidden=!(flot&&flot.checked&&repTab&&!repTab.hidden)},0);
+      if(pill)pill.hidden=!(flot&&flot.checked&&repTab&&!repTab.hidden);decMasonry()},0);
     const b=e.target.closest&&e.target.closest("[data-dec]");if(!b)return;
     const a=b.dataset.dec;
     if(a==="guia-x"){opts.guiaCerrada=true;opts.introVista=true;try{localStorage.setItem("gastos-guia-cerrada","1")}catch(x){}if(!readOnly)persist();$("#ini-guia").hidden=true}
@@ -2846,15 +2855,38 @@ function renderDec(){
        <div class="acts"><button class="btn sec sm" data-dec="pres-ed" data-id="${p.id}">Editar</button>
         <button class="btn sec sm" data-dec="pres-del" data-id="${p.id}">Eliminar</button></div></div>`}).join("")
       ||'<p class="mut">Aún no tienes presupuestos por categoría.</p>'}
-  decMasSoon();
+  decMasonry();decMasSoon();
 }
-/* ---------- escritorio: mosaico sin huecos (solo layout) ---------- */
+/* ---------- Reportes: lugar fijo según "Ordenar reportes" ---------- */
+/* 30 dic 2026: TODOS los reportes quedan fijos en el lugar que les toca
+   según "Ordenar reportes", en teléfono y computadora. Solo se mueven
+   cuando Benjamin usa las flechas de "Ordenar reportes". Los filtros
+   (Año, Mes, Estatus, forma de pago, etc.) cambian cifras y altos, pero
+   nunca el lugar: en teléfono la columna ya respeta el orden, y en
+   computadora ya no se rellena ningún hueco tipo mosaico (eso subía o
+   bajaba reportes según el filtro, p. ej. "Descripcion por forma de
+   pago"). Cada reporte ocupa siempre el mismo renglón y columna que le
+   toca por su orden; el renglón siguiente empieza abajo del reporte más
+   alto de ese renglón. Ninguna gráfica ni filtro cambia. */
+function decRepPlace(items,cols){
+  const out=[];let top=0,col=0,rowH=0;
+  items.forEach(it=>{
+    if(it.wide){
+      if(col>0){top+=rowH;col=0;rowH=0}
+      out.push({top,col:0});top+=it.rows;
+    }else{
+      if(col>=cols){top+=rowH;col=0;rowH=0}
+      out.push({top,col});rowH=Math.max(rowH,it.rows);col++;
+    }
+  });
+  return out;
+}
 let decMasBusy=false;
 function decMasonry(){
   if(decMasBusy)return;decMasBusy=true;
   try{
     const wide=window.innerWidth>=900;
-    ["#tab-ini","#tab-rep","#tab-opc"].forEach(sel=>{
+    ["#tab-ini","#tab-opc"].forEach(sel=>{
       const tab=$(sel);if(!tab)return;
       [...tab.children].forEach(el=>{
         if(!wide||el.hidden||el.offsetParent===null&&getComputedStyle(el).display==="none"){el.style.gridRowEnd="";return}
@@ -2862,6 +2894,25 @@ function decMasonry(){
         el.style.gridRowEnd=h>0?("span "+Math.ceil((h+16)/4)):"";
       });
     });
+    const rep=$("#tab-rep");
+    if(rep){
+      /* orden físico = orden elegido en "Ordenar reportes" (teléfono y computadora) */
+      const kids=[...rep.children];
+      const sorted=[...kids].sort((a,b)=>((parseInt(a.style.order)||0)-(parseInt(b.style.order)||0))||(kids.indexOf(a)-kids.indexOf(b)));
+      sorted.forEach((el,i)=>{if(rep.children[i]!==el)rep.insertBefore(el,rep.children[i]||null)});
+      const vis=sorted.filter(el=>!el.hidden&&getComputedStyle(el).display!=="none");
+      sorted.forEach(el=>{el.style.gridRow="";el.style.gridColumn="";el.style.gridRowEnd=""});
+      if(wide&&!rep.hidden&&vis.length){
+        const cols=Math.max(1,getComputedStyle(rep).gridTemplateColumns.split(" ").filter(Boolean).length);
+        const items=vis.map(el=>({el,rows:Math.max(1,Math.ceil((el.offsetHeight+16)/4)),
+          wide:el.classList.contains("wide")||!el.dataset.repSec}));
+        const pos=decRepPlace(items,cols);
+        items.forEach((it,i)=>{
+          it.el.style.gridColumn=(pos[i].col+1)+" / span "+(it.wide?cols:1);
+          it.el.style.gridRow=(pos[i].top+1)+" / span "+it.rows;
+        });
+      }
+    }
   }catch(e){}finally{decMasBusy=false}
 }
 let decMasT=null;
