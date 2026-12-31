@@ -394,7 +394,7 @@ details.ordcard>summary h2{display:inline}
 .tododia{background:linear-gradient(135deg,#065f46,#10b981);color:#fff;border:0;text-align:center;font-weight:800;font-size:17px}
 .saldo-compact{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--bd);flex-wrap:wrap}
 .hist{font-size:13px;margin:4px 0 8px 8px}
-.hist div{display:flex;justify-content:space-between;padding:3px 0;border-top:1px dashed var(--bd)}
+.hist div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 10px;padding:3px 0;border-top:1px dashed var(--bd)}
 .fondox2{background:rgba(14,165,233,.12);border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:10px;text-align:center}
 #float-filtros{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.25);align-items:center}
 #float-filtros[hidden]{display:none}
@@ -1429,7 +1429,7 @@ function guardaSaldo(){
   const n=$("#sl-n").value.trim(),pm=parseSaldo($("#sl-m").value);
   setErr("sl-n",n?"":"Escribe un nombre");setErr("sl-m",pm.e||"");if(!n||pm.e)return;
   if(!opts.saldos)opts.saldos=[];
-  if(MI.sl){const s=opts.saldos.find(x=>x.id===MI.sl);if(s){if(s.m!==pm.n){s.h=s.h||[];s.h.unshift({f:today(),m:s.m});s.h=s.h.slice(0,100)}s.n=n;s.m=pm.n;s.d=today()}}
+  if(MI.sl){const s=opts.saldos.find(x=>x.id===MI.sl);if(s){if(s.m!==pm.n){s.h=s.h||[];s.h.unshift({f:today(),m:s.m,nuevo:pm.n});s.h=s.h.slice(0,100)}s.n=n;s.m=pm.n;s.d=today()}}
   else{if(opts.saldos.length>=8){toast("Máximo 8 saldos");return}opts.saldos.push({id:"s"+Date.now().toString(36),n,m:pm.n,d:today()})}
   MI.sl=null;$("#sl-f").hidden=true;saveO();toast("Saldo guardado");
 }
@@ -2547,7 +2547,7 @@ function initDec(){
   const slF=$("#sl-f");
   if(slF&&!$("#sl-extra")){
     const d=document.createElement("div");d.id="sl-extra-wrap";d.hidden=true;
-    d.innerHTML=`<div class="f" style="margin-top:8px"><label for="sl-extra">Extra a sumar</label><input id="sl-extra" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
+    d.innerHTML=`<div class="f" style="margin-top:8px"><label for="sl-extra">Sumar al saldo ya existente</label><input id="sl-extra" inputmode="decimal" placeholder="0.00" autocomplete="off"></div>
      <p class="st" id="sl-extra-info"></p>
      <div class="acts"><button class="btn sm" data-dec="sl-sumar">+ Sumar al saldo</button></div>`;
     slF.appendChild(d);
@@ -2641,6 +2641,12 @@ function repHelpPop(id){
 }
 function bindDec(){
   document.addEventListener("click",e=>{
+    /* 31 dic 2026: al tocar Actualizar en un saldo, el campo para sumar al
+       saldo ya existente debe verse de inmediato (antes solo aparecía tras
+       el siguiente render y parecía que la opción no existía). */
+    if(e.target.closest&&e.target.closest("[data-sle],#sl-add,#sl-no,#sl-ok"))
+      setTimeout(()=>{const w=$("#sl-extra-wrap");if(w){w.hidden=!MI.sl;
+        if(MI.sl){const x=$("#sl-extra");if(x)x.value="";pintaExtra()}}},0);
     if(e.target.closest&&e.target.closest("[data-tab]"))setTimeout(()=>{const pill=$("#float-filtros"),flot=$("#filtros-flot"),repTab=$("#tab-rep");
       if(pill)pill.hidden=!(flot&&flot.checked&&repTab&&!repTab.hidden);decMasonry()},0);
     const b=e.target.closest&&e.target.closest("[data-dec]");if(!b)return;
@@ -2705,10 +2711,12 @@ function bindDec(){
 }
 function sumarSaldo(){
   const s=(opts.saldos||[]).find(x=>x.id===MI.sl);if(!s){toast("Primero toca Actualizar en un saldo");return}
-  const v=parseFloat(String($("#sl-extra").value).replace(/,/g,""))||0;
-  if(!v){toast("Escribe el extra a sumar");return}
-  s.h=s.h||[];s.h.unshift({f:today(),m:s.m});s.h=s.h.slice(0,100);
-  s.m=Math.round((Number(s.m)+v)*100)/100;s.d=today();
+  const v=Math.round((parseFloat(String($("#sl-extra").value).replace(/,/g,""))||0)*100)/100;
+  if(!(v>0)){toast("Escribe la cantidad a sumar");return}
+  /* historial: fecha, cuánto se sumó, saldo anterior y saldo resultante */
+  const antes=Number(s.m)||0,nuevo=Math.round((antes+v)*100)/100;
+  s.h=s.h||[];s.h.unshift({f:today(),m:antes,suma:v,nuevo});s.h=s.h.slice(0,100);
+  s.m=nuevo;s.d=today();
   $("#sl-extra").value="";$("#sl-f").hidden=true;MI.sl=null;saveO();toast("Saldo actualizado");
 }
 function pintaExtra(){
@@ -2878,11 +2886,14 @@ function renderDec(){
     const wrap=document.createElement("div");wrap.style.width="100%";
     wrap.innerHTML=`<button class="linkb" data-dec="sl-hist" data-id="${s.id}">▶ Historial (${h.length})</button>
      <div id="sl-hist-${s.id}" hidden>
-      <p class="st">Solo informativo: cada vez que actualizas el saldo, la cifra anterior se guarda aquí con la fecha del cambio. No suma ni resta en tus ahorros ni reportes.</p>
-      ${h.length?h.map((e,j)=>{const sig=j===0?Number(s.m):Number(h[j-1].m),dif=sig-Number(e.m);
-        return `<div class="hist"><div><span>Cifra anterior · Cambiado el ${fmF(e.f)}</span>
+      <p class="st">Solo informativo: cada suma y cada actualización se guarda aquí con su fecha y cantidad. No suma ni resta en tus ahorros ni reportes.</p>
+      ${h.length?h.map((e,j)=>{
+        if(e.suma!=null)return `<div class="hist"><div><span>Sumado el</span> ${fmF(e.f)}
+         <span><b style="color:#16a34a">+${money(e.suma)}</b> · <span>Saldo quedó en</span> <b>${money(e.nuevo)}</b> · <span>antes</span> ${money(e.m)}</span></div></div>`;
+        const sig=e.nuevo!=null?Number(e.nuevo):(j===0?Number(s.m):Number(h[j-1].m)),dif=sig-Number(e.m);
+        return `<div class="hist"><div><span>Cifra anterior</span> · <span>Cambiado el</span> ${fmF(e.f)}
          <span><b>${money(e.m)}</b> <span style="color:${dif>=0?"#16a34a":"#dc2626"};font-weight:700">${dif>=0?"▲ +":"▼ −"}${money(Math.abs(dif))}</span></span></div></div>`}).join("")
-       :'<p class="st">Aún no hay cambios guardados. La próxima vez que actualices este saldo, la cifra anterior aparecerá aquí.</p>'}
+       :'<p class="st">Aún no hay cambios guardados. La próxima vez que sumes o actualices este saldo, el movimiento aparecerá aquí con su fecha.</p>'}
      </div>`;
     row.appendChild(wrap);
   });
@@ -3394,6 +3405,62 @@ const MG_I18N={
 "额外添加金额",
 "追加で加算する額",
 "Extra zum Addieren"
+],
+"Sumar al saldo ya existente": [
+"Add to the existing balance",
+"Ajouter au solde existant",
+"Somar ao saldo já existente",
+"加到现有余额",
+"既存の残高に加算",
+"Zum bestehenden Saldo addieren"
+],
+"Sumado el": [
+"Added on",
+"Ajouté le",
+"Somado em",
+"添加于",
+"加算日",
+"Hinzugefügt am"
+],
+"Saldo quedó en": [
+"Balance became",
+"Le solde est passé à",
+"O saldo ficou em",
+"余额变为",
+"残高は",
+"Saldo wurde"
+],
+"antes": [
+"before",
+"avant",
+"antes",
+"之前",
+"前は",
+"vorher"
+],
+"Escribe la cantidad a sumar": [
+"Enter the amount to add",
+"Écrivez le montant à ajouter",
+"Escreva a quantidade a somar",
+"输入要添加的金额",
+"加算する金額を入力してください",
+"Gib den zu addierenden Betrag ein"
+],
+"Solo informativo: cada suma y cada actualización se guarda aquí con su fecha y cantidad. No suma ni resta en tus ahorros ni reportes.": [
+"For information only: each addition and each update is saved here with its date and amount. It does not add to or subtract from your savings or reports.",
+"À titre d'information seulement : chaque ajout et chaque mise à jour sont conservés ici avec leur date et leur montant. Cela n'ajoute ni ne retire rien à votre épargne ni aux rapports.",
+"Apenas informativo: cada soma e cada atualização fica salva aqui com sua data e quantidade. Não soma nem subtrai da sua economia nem dos relatórios.",
+"仅供参考：每次添加和每次更新都会连同日期和金额保存在这里。它不会增减你的结余或报表。",
+"参考情報のみ：加算と更新はすべて、日付と金額とともにここに保存されます。貯蓄やレポートに加算・減算されることはありません。",
+"Nur zur Information: Jede Addition und jede Aktualisierung wird hier mit Datum und Betrag gespeichert. Sie addiert oder subtrahiert nichts bei deinen Ersparnissen oder Berichten."
+],
+"Aún no hay cambios guardados. La próxima vez que sumes o actualices este saldo, el movimiento aparecerá aquí con su fecha.": [
+"No changes saved yet. The next time you add to or update this balance, the movement will appear here with its date.",
+"Aucun changement enregistré pour l'instant. La prochaine fois que vous ajouterez à ce solde ou le mettrez à jour, le mouvement apparaîtra ici avec sa date.",
+"Ainda não há mudanças salvas. Na próxima vez que você somar ou atualizar este saldo, o movimento aparecerá aqui com sua data.",
+"暂无保存的变更。下次向此余额添加或更新时，该变动会连同日期显示在这里。",
+"保存された変更はまだありません。次にこの残高へ加算または更新すると、その動きが日付とともにここに表示されます。",
+"Noch keine Änderungen gespeichert. Wenn du das nächste Mal etwas zu diesem Saldo addierst oder ihn aktualisierst, erscheint die Bewegung hier mit ihrem Datum."
 ],
 "+ Agregar enlace": [
 "+ Add link",
