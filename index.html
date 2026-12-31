@@ -447,6 +447,44 @@ details.ordcard>summary h2{display:inline}
  #rep-filtros,#rep-ordenar,#rep-ocultos,#rep-guia{grid-column:1/-1}
 }
 
+/* 31 dic 2026: notas MSI visibles en Tarjetas y en Reportes */
+.msi-nota{font-size:13px;color:var(--mut);margin-top:3px;overflow-wrap:break-word}
+/* 31 dic 2026: descripción de cada gráfica de Reportes oculta tras icono ?
+   pequeño bajo el botón Ocultar; ventana emergente pequeña al tocarlo */
+.rep-desc-hidden{display:none!important}
+.helpbtn{position:absolute;top:38px;right:8px;z-index:2;width:24px;height:24px;
+ padding:0;border-radius:50%;border:1px solid var(--bd);background:var(--card);
+ color:var(--mut);font-size:14px;font-weight:800;line-height:1;cursor:pointer;
+ display:flex;align-items:center;justify-content:center;opacity:.85}
+.helpbtn:hover,.helpbtn:focus{opacity:1;color:var(--tx)}
+#rep-help-pop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);
+ display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box}
+#rep-help-pop[hidden]{display:none}
+.rep-help-box{position:relative;background:var(--card);color:var(--tx);
+ border:1px solid var(--bd);border-radius:16px;padding:18px;max-width:420px;
+ width:100%;max-height:80vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.rep-help-box h2{margin:0 34px 8px 0;font-size:17px}
+.rep-help-box p{margin:0 0 8px;line-height:1.45}
+.rep-help-box p:last-child{margin-bottom:0}
+.rep-help-close{position:absolute;top:10px;right:10px}
+/* 31 dic 2026: Comparativo sin huecos enormes. Las barras crecen hacia
+   arriba (80% del alto, con el número visible sin tocar las letras de
+   arriba), los grupos se reparten el ancho con separación pequeña (ya no
+   space-between, que dejaba huecos grandes entre meses) y cada número
+   tiene su propio ancho para no encimarse con el vecino. En teléfono la
+   gráfica se desplaza de lado con el mismo ancho mínimo por mes. */
+#cmpc .gb{justify-content:flex-start;gap:10px;overflow-x:auto;padding:2px 2px 6px}
+#cmpc .gg{flex:1 1 108px;min-width:108px}
+#cmpc .gc{height:262px;gap:6px;width:100%}
+#cmpc .gx{flex:1 1 0;width:auto;min-width:51px}
+#cmpc .gx small{font-size:9.5px;letter-spacing:-.3px;margin-bottom:5px;text-align:center}
+#cmpc .gx i{width:min(78%,46px)}
+#cmpc .gx .gxl{font-size:11px;font-weight:700;color:var(--mut);margin-top:4px;white-space:nowrap}
+@media (max-width:480px){
+ #cmpc .gc{height:232px}
+ #cmpc .gg{flex-basis:108px;min-width:108px}
+}
+
 /* ---------- 24 dic 2026: franja Premium, tarjeta de registro, Ocultar ---------- */
 #topstrip{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;
  padding:7px 10px;margin:0 0 10px;border:1px solid var(--bd);border-radius:12px;
@@ -1414,7 +1452,9 @@ function msiGroups(pago){
     if(g.pago!==pago||g.mov==="INGRESO")return;
     let gid=g.gid,mn=g.mn,mt=g.mt;
     if(!gid){const x=String(g.nota||"").match(/^MSI (\d+)\/(\d+) de \$([\d,]+(?:\.\d\d)?)/);if(!x)return;mn=+x[2];mt=parseFloat(x[3].replace(/,/g,""));gid=pago+"|"+g.detalle+"|"+mn+"|"+mt}
-    (m[gid]=m[gid]||{n:g.detalle||g.categoria,mn,mt,it:[]}).it.push(g);
+    const o=m[gid]=m[gid]||{n:g.detalle||g.categoria,mn,mt,it:[],notas:[]};o.it.push(g);
+    const nt=String(g.nota||"").replace(/^MSI \d+\/\d+ de \$[\d,]+(?:\.\d\d)?\s*(?:·\s*)?/,"").trim();
+    if(nt&&!o.notas.includes(nt))o.notas.push(nt);
   });
   return Object.values(m).map(o=>{const pd=o.it.filter(g=>g.estatus==="PENDIENTE").sort((a,b)=>a.fecha.localeCompare(b.fecha));return {...o,pag:o.it.filter(g=>g.estatus==="PAGADO").length,pen:pd.length,resta:sumA(pd),sig:pd[0]}}).filter(o=>o.pen>0).sort((a,b)=>a.sig.fecha.localeCompare(b.sig.fecha));
 }
@@ -1425,7 +1465,7 @@ function renderTj(){
     const mine=gastos.filter(g=>g.pago===t.p&&g.mov!=="INGRESO"),debe=sumA(mine.filter(g=>g.estatus==="PENDIENTE")),c=TCOL[t.c]||TCOL[0],cr=t.t==="credito",disp=t.ln-debe,pct=t.ln>0?Math.min(100,debe/t.ln*100):0;
     const face=cr?`<div><div class="cl">Línea de crédito</div><div class="cm">${money(t.ln)}</div><div class="ub"><i style="width:${pct}%"></i></div></div><div class="cr"><div>Debes<b>${money(debe)}</b></div><div style="text-align:right">Disponible<b>${money(disp)}</b></div></div>`
       :`<div><div class="cl">Ahorro total</div><div class="cm">${money(aho)}</div></div><div class="cr"><div>Pagado este mes<b>${money(sumA(mine.filter(g=>g.estatus==="PAGADO"&&g.fecha.slice(0,7)===mk)))}</b></div><div style="text-align:right">Pendiente<b>${money(debe)}</b></div></div>`;
-    const ms=msiGroups(t.p).map(o=>`<div class="mc"><b>${esc(o.n)}</b> · ${money(o.mt)} a ${o.mn} meses<div class="mp">${Array.from({length:o.mn},(_,i)=>`<i class="${i<o.pag?"ok":""}"></i>`).join("")}</div><div>${o.pag} ${o.pag===1?"pagado":"pagados"} · ${o.pen} ${o.pen===1?"pendiente":"pendientes"}</div><div>Resta: <b>${money(o.resta)}</b> de ${money(o.mt)}</div><div class="acts" style="margin-top:6px"><button class="btn sec sm" data-pay="${o.sig.id}">Marcar pagado el próximo</button></div></div>`).join("");
+    const ms=msiGroups(t.p).map(o=>`<div class="mc"><b>${esc(o.n)}</b> · ${money(o.mt)} a ${o.mn} meses${(o.notas||[]).map(nt=>`<div class="msi-nota" data-nt>📝 ${esc(nt)}</div>`).join("")}<div class="mp">${Array.from({length:o.mn},(_,i)=>`<i class="${i<o.pag?"ok":""}"></i>`).join("")}</div><div>${o.pag} ${o.pag===1?"pagado":"pagados"} · ${o.pen} ${o.pen===1?"pendiente":"pendientes"}</div><div>Resta: <b>${money(o.resta)}</b> de ${money(o.mt)}</div><div class="acts" style="margin-top:6px"><button class="btn sec sm" data-pay="${o.sig.id}">Marcar pagado el próximo</button></div></div>`).join("");
     return `<div class="cw"><div class="cc" style="background:linear-gradient(135deg,${c[0]},${c[1]})"><div class="ct"><span class="cn">${esc(t.n)}</span><span class="cty">${cr?"CRÉDITO":"DÉBITO"}</span></div><div class="chip"></div>${face}</div><div class="acts" style="margin-top:8px"><button class="btn sec sm" data-tje="${t.id}">Editar</button><button class="btn sec sm" data-tjp="${esc(t.p)}">Ver pendientes</button><button class="btn sec sm dg" data-tjd="${t.id}">Quitar</button></div>${ms?`<h3 style="font-size:13px;margin:10px 0 0">Compras a meses sin intereses</h3>${ms}`:""}</div>`;
   }).join("")||'<p class="mut">Aún no has agregado tarjetas. Agrega tus tarjetas de crédito y débito para ver cuánto debes y cuánto te queda disponible.</p>';
 }
@@ -2506,6 +2546,28 @@ function decMove(listKey,secs,id,dir){
   if(i<0||j<0||j>=ord.length)return;
   [ord[i],ord[j]]=[ord[j],ord[i]];opts[listKey]=ord;saveO();
 }
+/* Ventana emergente pequeña con la descripción de una gráfica de Reportes */
+function repHelpPop(id){
+  const el=document.querySelector(`[data-rep-sec="${id}"]`);if(!el)return;
+  let pop=$("#rep-help-pop");
+  if(!pop){pop=document.createElement("div");pop.id="rep-help-pop";pop.hidden=true;
+    pop.innerHTML=`<div class="rep-help-box" role="dialog" aria-modal="true">
+      <button class="xb rep-help-close" data-dec="rep-help-x" aria-label="Cerrar">✕</button>
+      <h2 id="rep-help-t"></h2><div id="rep-help-b"></div></div>`;
+    document.body.appendChild(pop);
+    pop.addEventListener("click",e=>{if(e.target===pop)pop.hidden=true});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape")pop.hidden=true});}
+  const h2=el.querySelector("h2");
+  const titulo=h2?[...h2.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("").trim():"";
+  $("#rep-help-t").textContent=titulo||(REP_SECS.find(s=>s[0]===id)||[])[1]||"";
+  const textos=[...el.querySelectorAll(":scope > p.st.rep-desc-hidden")]
+    .map(d=>d.textContent.trim()).filter(Boolean);
+  const sub=h2&&h2.querySelector("span.st.rep-desc-hidden");
+  if(sub&&sub.textContent.trim())textos.push(sub.textContent.trim());
+  $("#rep-help-b").innerHTML=[...new Set(textos)].map(t=>`<p>${esc(t)}</p>`).join("");
+  pop.hidden=false;
+  const x=pop.querySelector(".rep-help-close");if(x)x.focus();
+}
 function bindDec(){
   document.addEventListener("click",e=>{
     if(e.target.closest&&e.target.closest("[data-tab]"))setTimeout(()=>{const pill=$("#float-filtros"),flot=$("#filtros-flot"),repTab=$("#tab-rep");
@@ -2521,6 +2583,8 @@ function bindDec(){
     else if(a==="rep-hide"){opts.repOcultos=[...new Set([...(opts.repOcultos||[]),b.dataset.id])];saveO()}
     else if(a==="rep-show"){opts.repOcultos=(opts.repOcultos||[]).filter(x=>x!==b.dataset.id);saveO()}
     else if(a==="rep-mostrar-todos"){opts.repOcultos=[];saveO()}
+    else if(a==="rep-help")repHelpPop(b.dataset.id);
+    else if(a==="rep-help-x"){const p=$("#rep-help-pop");if(p)p.hidden=true}
     else if(a==="bm-expand")abreBmFull();
     else if(a==="bm-close")$("#bm-full").hidden=true;
     else if(a==="enlace-add"){const m=$("#misc");if(m){m.open=true;m.scrollIntoView({behavior:"smooth"})}
@@ -2787,15 +2851,33 @@ function renderDec(){
     comparativo:"Compara dos periodos (mes contra mes o año contra año). Solo obedece sus propios selectores, no los filtros de arriba.",
     presupuestos:"Pon un tope mensual por categoría y la app te avisa cuando te acercas.",
     registros:"Tus últimos registros según los filtros de arriba (Año, Mes, Estatus) y el Tipo de gasto que elijas."};
+  /* 31 dic 2026: la descripción de cada gráfica de Reportes queda oculta
+     tras un icono ? pequeño bajo el botón Ocultar; al tocarlo se abre una
+     ventana emergente pequeña con ese texto. Aplica a la descripción de
+     REP_HELP, a los textos descriptivos propios de cada tarjeta (p. ej.
+     Comparativo, Descripcion por forma de pago, Mensualidades, Presupuesto)
+     y al subtítulo entre paréntesis del título. Los textos dinámicos
+     (gasto por mes, pagos del mes, tabla dinámica) se leen al momento de
+     abrir la ventana, así siempre muestran el dato actual. */
   REP_SECS.forEach(([id])=>{const el=document.querySelector(`[data-rep-sec="${id}"]`);
     if(el&&REP_HELP[id]&&!el.querySelector(".rep-help")){
       const hp=document.createElement("p");hp.className="st rep-help";hp.textContent=REP_HELP[id];
       const h2=el.querySelector("h2");if(h2&&h2.nextSibling)el.insertBefore(hp,h2.nextSibling);else el.prepend(hp)}});
   REP_SECS.forEach(([id])=>{const el=document.querySelector(`[data-rep-sec="${id}"]`);
-    if(!el||el.querySelector("[data-dec='rep-hide']"))return;
-    const b=document.createElement("button");b.className="btn sec sm hidebtn";b.textContent="👁 Ocultar";
-    b.dataset.dec="rep-hide";b.dataset.id=id;
-    el.classList.add("has-hidebtn");el.prepend(b)});
+    if(!el)return;
+    if(!el.querySelector("[data-dec='rep-hide']")){
+      const b=document.createElement("button");b.className="btn sec sm hidebtn";b.textContent="👁 Ocultar";
+      b.dataset.dec="rep-hide";b.dataset.id=id;
+      el.classList.add("has-hidebtn");el.prepend(b)}
+    const descs=[...el.querySelectorAll(":scope > p.st")].filter(d=>d.id!=="lc");
+    const h2=el.querySelector("h2"),sub=h2&&h2.querySelector("span.st");
+    if(sub)descs.push(sub);
+    descs.forEach(d=>d.classList.add("rep-desc-hidden"));
+    if(descs.length&&!el.querySelector("[data-dec='rep-help']")){
+      const q=document.createElement("button");q.className="helpbtn";q.textContent="?";
+      q.dataset.dec="rep-help";q.dataset.id=id;
+      q.setAttribute("aria-label","Ver descripción de esta gráfica");
+      el.classList.add("has-hidebtn");el.prepend(q)}});
   /* filtros flotantes */
   const flot=$("#filtros-flot"),filtCard=$("#rep-filtros");
   if(flot&&filtCard){const on=flot.checked;
@@ -2829,10 +2911,13 @@ function renderDec(){
     gastos.filter(g=>g.gid).forEach(g=>{(groups[g.gid]=groups[g.gid]||[]).push(g)});
     const list=Object.values(groups).map(gs=>{gs.sort((a,b)=>(a.mi||0)-(b.mi||0));
       const tot=sumA(gs),pagados=gs.filter(g=>g.estatus==="PAGADO"),prox=gs.find(g=>g.estatus!=="PAGADO");
-      return{gs,tot,pagados:pagados.length,prox,n:gs[0].mn||gs.length}});
-    msiL.innerHTML=list.map(({gs,tot,pagados,prox,n})=>`<div style="padding:10px 0;border-top:1px solid var(--bd)">
+      const notas=[...new Set(gs.map(g=>String(g.nota||"")
+        .replace(/^MSI \d+\/\d+ de \$[\d,]+(?:\.\d\d)?\s*(?:·\s*)?/,"").trim()).filter(Boolean))];
+      return{gs,tot,pagados:pagados.length,prox,n:gs[0].mn||gs.length,notas}});
+    msiL.innerHTML=list.map(({gs,tot,pagados,prox,n,notas})=>`<div style="padding:10px 0;border-top:1px solid var(--bd)">
       <div class="iqrow"><b>${esc(gs[0].detalle)}</b><b>${money(tot)}</b></div>
       <small class="mut">${esc(gs[0].pago)} · ${n} meses</small>
+      ${notas.map(nt=>`<div class="msi-nota" data-nt>📝 ${esc(nt)}</div>`).join("")}
       <div style="display:flex;gap:3px;margin:8px 0">${gs.map(g=>`<i style="flex:1;height:10px;border-radius:4px;background:${g.estatus==="PAGADO"?"#22c55e":"var(--bd)"}"></i>`).join("")}</div>
       <div>${pagados} pagados · ${gs.length-pagados} pendientes · Resta: ${money(sumA(gs.filter(g=>g.estatus!=="PAGADO")))}</div>
       ${prox?`<div class="iqrow"><span>Próxima: ${money(prox.monto)} · ${fmF(prox.fecha)}</span>
@@ -2967,7 +3052,7 @@ function renderCmp(){
     gr=MN.map((n,i)=>{const m=String(i+1).padStart(2,"0");
       return {l:n,v:[sumA(A.filter(g=>g.fecha.slice(5,7)===m)),sumA(B.filter(g=>g.fecha.slice(5,7)===m))]}})}
   $("#cmpc").innerHTML=ks.length
-    ?gb(gr,[[lab(CMP.a),"#2563eb"],[lab(CMP.b),"#16a34a"]]).replace(/<div class="leg">.*?<\/div>/,"")
+    ?gb(gr,[[lab(CMP.a),"#2563eb"],[lab(CMP.b),"#16a34a"]],80).replace(/<div class="leg">.*?<\/div>/,"")
     :'<p class="mut">Sin datos</p>';
 }
 
@@ -8166,6 +8251,94 @@ const MG_I18N={
 "⚠️ 背景只留在此设备上：请在 Supabase 运行 05-fondo-login-global.sql，才能在所有设备显示。",
 "⚠️ 背景はこの端末だけに残りました。すべての端末で表示するには Supabase で 05-fondo-login-global.sql を実行してください。",
 "⚠️ Der Hintergrund blieb nur auf diesem Gerät: Führe 05-fondo-login-global.sql in Supabase aus, damit er überall erscheint."
+],
+"Ver descripción de esta gráfica": [
+"View this chart's description",
+"Voir la description de ce graphique",
+"Ver descrição deste gráfico",
+"查看此图表的说明",
+"このグラフの説明を見る",
+"Beschreibung dieser Grafik ansehen"
+],
+"Cuánto gastaste en cada mes del año. Solo le afecta el filtro de año.": [
+"How much you spent in each month of the year. Only the year filter affects it.",
+"Combien vous avez dépensé chaque mois de l'année. Seul le filtre d'année l'affecte.",
+"Quanto você gastou em cada mês do ano. Só o filtro de ano o afeta.",
+"你在这一年每个月花了多少。只有年份筛选会影响它。",
+"その年の各月にいくら使ったか。年フィルターだけが影響します。",
+"Wie viel du in jedem Monat des Jahres ausgegeben hast. Nur der Jahresfilter wirkt darauf."
+],
+"Compras a meses sin intereses: cuánto llevas pagado y cuánto te falta de cada una.": [
+"Interest-free installment purchases: how much you have paid and how much is left on each one.",
+"Achats à mensualités sans intérêts : combien vous avez payé et combien il reste pour chacun.",
+"Compras parceladas sem juros: quanto você já pagou e quanto falta de cada uma.",
+"免息分期购买：每笔已付多少、还剩多少。",
+"無利息分割払いの購入：それぞれいくら払い、いくら残っているか。",
+"Käufe in zinsfreien Raten: wie viel du schon bezahlt hast und wie viel bei jedem noch fehlt."
+],
+"Tus pagos agrupados por quincena: los del día 15 y los del día 30.": [
+"Your payments grouped by half-month: those on the 15th and those on the 30th.",
+"Vos paiements regroupés par quinzaine : ceux du 15 et ceux du 30.",
+"Seus pagamentos agrupados por quinzena: os do dia 15 e os do dia 30.",
+"你的付款按半月分组：15 日的和 30 日的。",
+"支払いを半月ごとにグループ化：15日のものと30日のもの。",
+"Deine Zahlungen nach Monatshälfte gruppiert: die vom 15. und die vom 30."
+],
+"Lo que todavía debes en cada tarjeta, para que no se te pase ninguna fecha.": [
+"What you still owe on each card, so no due date slips by.",
+"Ce que vous devez encore sur chaque carte, pour ne manquer aucune échéance.",
+"O que você ainda deve em cada cartão, para não perder nenhum vencimento.",
+"你每张卡还欠多少，以免错过任何到期日。",
+"各カードでまだいくら残っているか。支払日を逃さないために。",
+"Was du auf jeder Karte noch schuldest, damit kein Fälligkeitstermin durchrutscht."
+],
+"En qué se va tu dinero según cómo pagaste: efectivo, débito o cada tarjeta.": [
+"Where your money goes depending on how you paid: cash, debit or each card.",
+"Où va votre argent selon la façon dont vous avez payé : espèces, débit ou chaque carte.",
+"Para onde vai seu dinheiro segundo como você pagou: dinheiro, débito ou cada cartão.",
+"你的钱花在哪里，取决于你如何付款：现金、借记卡或每张信用卡。",
+"支払い方法別にお金がどこへ行くか：現金、デビット、各カード。",
+"Wohin dein Geld geht, je nachdem, wie du bezahlt hast: bar, Debit oder jede Karte."
+],
+"Cruza dos datos a tu gusto, por ejemplo categoría contra mes, para ver patrones.": [
+"Cross two data points as you like, for example category against month, to spot patterns.",
+"Croisez deux données à votre goût, par exemple catégorie contre mois, pour voir des tendances.",
+"Cruze dois dados como quiser, por exemplo categoria contra mês, para ver padrões.",
+"按你的喜好交叉两个数据，例如类别对月份，以发现规律。",
+"2つのデータを自由に組み合わせ、例えばカテゴリ対月で傾向を見ます。",
+"Kreuze zwei Daten nach Wahl, zum Beispiel Kategorie gegen Monat, um Muster zu sehen."
+],
+"Compara lo que pagas de renta contra un crédito INFONAVIT, mes a mes.": [
+"Compare what you pay in rent against an INFONAVIT loan, month by month.",
+"Comparez ce que vous payez en loyer à un crédit INFONAVIT, mois par mois.",
+"Compare o que você paga de aluguel contra um crédito INFONAVIT, mês a mês.",
+"逐月比较你付的租金与 INFONAVIT 贷款。",
+"家賃の支払いとINFONAVITローンを月ごとに比較します。",
+"Vergleiche Monat für Monat, was du an Miete zahlst, mit einem INFONAVIT-Kredit."
+],
+"Compara dos periodos (mes contra mes o año contra año). Solo obedece sus propios selectores, no los filtros de arriba.": [
+"Compare two periods (month against month or year against year). It only follows its own selectors, not the filters above.",
+"Comparez deux périodes (mois contre mois ou année contre année). Il ne suit que ses propres sélecteurs, pas les filtres ci-dessus.",
+"Compare dois períodos (mês contra mês ou ano contra ano). Só obedece aos seus próprios seletores, não aos filtros acima.",
+"比较两个时期（月对月或年对年）。它只服从自己的选择器，不受上方筛选影响。",
+"2つの期間を比較します（月対月または年対年）。上のフィルターではなく、専用のセレクターだけに従います。",
+"Vergleiche zwei Zeiträume (Monat gegen Monat oder Jahr gegen Jahr). Er folgt nur seinen eigenen Auswahlfeldern, nicht den Filtern oben."
+],
+"Pon un tope mensual por categoría y la app te avisa cuando te acercas.": [
+"Set a monthly cap per category and the app warns you when you get close.",
+"Fixez un plafond mensuel par catégorie et l'application vous avertit quand vous vous en approchez.",
+"Defina um teto mensal por categoria e o app avisa quando você se aproxima.",
+"为每个类别设定每月上限，接近时应用会提醒你。",
+"カテゴリごとに月額上限を設定すると、近づいたときにアプリが知らせます。",
+"Lege eine monatliche Obergrenze pro Kategorie fest, und die App warnt dich, wenn du dich näherst."
+],
+"Tus últimos registros según los filtros de arriba (Año, Mes, Estatus) y el Tipo de gasto que elijas.": [
+"Your latest entries according to the filters above (Year, Month, Status) and the expense type you choose.",
+"Vos derniers enregistrements selon les filtres ci-dessus (Année, Mois, Statut) et le type de dépense choisi.",
+"Seus últimos registros segundo os filtros acima (Ano, Mês, Status) e o tipo de gasto escolhido.",
+"根据上方筛选（年份、月份、状态）和你选择的支出类型显示的最新记录。",
+"上のフィルター（年、月、ステータス）と選んだ支出タイプによる最新の記録です。",
+"Deine letzten Einträge nach den Filtern oben (Jahr, Monat, Status) und der gewählten Ausgabenart."
 ]
 
 };
